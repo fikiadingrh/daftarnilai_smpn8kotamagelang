@@ -1,1 +1,663 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portal Pengumuman Hasil Ujian Siswa</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- SheetJS (xlsx) untuk membaca file Excel di browser pada mode Admin -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
 
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    /* Pengaturan khusus saat mencetak kartu hasil ujian */
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #printableArea, #printableArea * {
+        visibility: visible;
+      }
+      #printableArea {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col selection:bg-indigo-600 selection:text-white">
+
+  <!-- Navbar -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+          SKL
+        </div>
+        <div>
+          <h1 class="font-bold text-slate-900 text-sm sm:text-base leading-tight">Portal Pengumuman Ujian</h1>
+          <p class="text-xs text-slate-500">Tahun Ajaran 2025/2026</p>
+        </div>
+      </div>
+
+      <!-- Navigasi Mode Siswa / Admin -->
+      <nav class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
+        <button id="tabSiswa" onclick="switchTab('siswa')" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-indigo-600 shadow-sm transition-all">
+          Cek Hasil Siswa
+        </button>
+        <button id="tabAdmin" onclick="switchTab('admin')" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition-all">
+          Upload Excel (Admin)
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Banner Peringatan Konfigurasi API (Muncul otomatis jika API_URL belum diisi) -->
+  <div id="apiWarningBanner" class="hidden bg-amber-50 border-b border-amber-200 px-4 py-3 text-xs sm:text-sm text-amber-800 no-print">
+    <div class="max-w-5xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div>
+        <strong class="font-semibold">Mode Demo Aktif:</strong> URL Google Apps Script belum diatur. Coba cari dengan NISN contoh: <code class="bg-amber-100 px-1.5 py-0.5 rounded font-mono font-bold">1234567890</code> atau <code class="bg-amber-100 px-1.5 py-0.5 rounded font-mono font-bold">0987654321</code>.
+      </div>
+      <span class="text-xs text-amber-700 font-medium">Isi variabel <code>API_URL</code> di kode HTML untuk terhubung ke Google Sheets.</span>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main class="flex-grow max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12">
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 1: HALAMAN CEK KELULUSAN SISWA                                   -->
+    <!-- ===================================================================== -->
+    <section id="viewSiswa" class="space-y-8">
+      <!-- Hero & Form Pencarian -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8 text-center max-w-2xl mx-auto no-print">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 mb-4">
+          <span class="w-2 h-2 rounded-full bg-indigo-600 animate-pulse"></span>
+          Pengumuman Resmi Hasil Ujian
+        </span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mb-2">
+          Cek Status Kelulusan & Nilai
+        </h2>
+        <p class="text-sm sm:text-base text-slate-500 mb-6">
+          Masukkan 10 digit Nomor Induk Siswa Nasional (NISN) Anda pada kolom di bawah ini untuk melihat transkrip nilai hasil ujian.
+        </p>
+
+        <form id="searchForm" onsubmit="handleSearch(event)" class="flex flex-col sm:flex-row gap-3 max-w-lg mx-auto">
+          <div class="relative flex-grow">
+            <input 
+              type="text" 
+              id="nisnInput" 
+              inputmode="numeric"
+              placeholder="Contoh: 1234567890" 
+              required
+              class="w-full px-4 py-3.5 rounded-xl border border-slate-300 text-slate-900 font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-transparent transition-all"
+            />
+          </div>
+          <button 
+            type="submit" 
+            id="btnSearch"
+            class="px-6 py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-semibold shadow-sm shadow-indigo-200 transition-all flex items-center justify-center gap-2 shrink-0 disabled:opacity-60 disabled:cursor-not-allowed"
+          >
+            <svg id="searchIcon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <svg id="loadingSpinner" class="hidden animate-spin w-5 h-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <span id="btnSearchText">Lihat Hasil</span>
+          </button>
+        </form>
+
+        <!-- Pesan Error / Tidak Ditemukan -->
+        <div id="errorAlert" class="hidden mt-5 p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm text-left flex items-start gap-3 max-w-lg mx-auto">
+          <svg class="w-5 h-5 text-rose-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span id="errorMessage">Data tidak ditemukan.</span>
+        </div>
+      </div>
+
+      <!-- Kartu Hasil Pengumuman (Muncul setelah pencarian berhasil) -->
+      <div id="resultCard" class="hidden max-w-2xl mx-auto">
+        <div id="printableArea" class="bg-white rounded-2xl shadow-md border border-slate-200 overflow-hidden">
+          
+          <!-- Banner Status Kelulusan (Hijau untuk Lulus, Merah untuk Tidak Lulus) -->
+          <div id="statusBanner" class="px-6 py-6 sm:px-8 bg-emerald-600 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <p class="text-xs uppercase tracking-wider font-semibold opacity-90 mb-1">Status Kelulusan</p>
+              <h3 id="resStatus" class="text-2xl sm:text-3xl font-extrabold tracking-tight">LULUS</h3>
+            </div>
+            <div id="statusBadgeIcon" class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center shrink-0">
+              <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
+              </svg>
+            </div>
+          </div>
+
+          <!-- Identitas Siswa -->
+          <div class="p-6 sm:p-8 border-b border-slate-100">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <p class="text-xs font-medium text-slate-400 uppercase">Nama Lengkap</p>
+                <p id="resNama" class="font-bold text-slate-900 text-base sm:text-lg mt-0.5">-</p>
+              </div>
+              <div>
+                <p class="text-xs font-medium text-slate-400 uppercase">NISN</p>
+                <p id="resNisn" class="font-mono font-semibold text-slate-800 text-base mt-0.5">-</p>
+              </div>
+              <div>
+                <p class="text-xs font-medium text-slate-400 uppercase">Kelas / Jurusan</p>
+                <p id="resKelas" class="font-semibold text-slate-800 text-base mt-0.5">-</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tabel Daftar Nilai Mata Pelajaran -->
+          <div class="p-6 sm:p-8">
+            <h4 class="text-sm font-bold text-slate-900 uppercase tracking-wider mb-4">Rincian Nilai Ujian</h4>
+            <div class="overflow-hidden rounded-xl border border-slate-200">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase">
+                    <th class="py-3 px-4">Mata Pelajaran</th>
+                    <th class="py-3 px-4 text-right">Nilai</th>
+                  </tr>
+                </thead>
+                <tbody id="gradesTableBody" class="divide-y divide-slate-100 text-sm">
+                  <!-- Baris nilai akan di-render secara dinamis via JS -->
+                </tbody>
+                <tfoot id="gradesTableFooter" class="bg-slate-50 border-t-2 border-slate-200 font-bold text-slate-900 text-sm">
+                  <!-- Rata-rata nilai -->
+                </tfoot>
+              </table>
+            </div>
+
+            <p class="text-xs text-slate-400 mt-4 leading-relaxed">
+              * Dokumen ini dicetak secara elektronik melalui Portal Pengumuman Ujian. Apabila terdapat perbedaan data, harap segera menghubungi panitia ujian sekolah.
+            </p>
+          </div>
+        </div>
+
+        <!-- Tombol Aksi (Cetak & Cari Ulang) -->
+        <div class="mt-4 flex flex-wrap items-center justify-end gap-3 no-print">
+          <button onclick="resetSearch()" class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold transition-all">
+            Cari NISN Lain
+          </button>
+          <button onclick="window.print()" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold shadow-sm flex items-center gap-2 transition-all">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+            </svg>
+            Cetak Bukti Hasil (PDF)
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 2: HALAMAN ADMIN (UPLOAD FILE EXCEL KE GOOGLE SHEETS)            -->
+    <!-- ===================================================================== -->
+    <section id="viewAdmin" class="hidden max-w-2xl mx-auto space-y-6">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+        <div class="flex items-center justify-between gap-4 mb-6">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Upload Data Nilai (Excel)</h2>
+            <p class="text-sm text-slate-500 mt-1">Unggah file <code class="text-indigo-600 font-semibold">.xlsx</code> atau <code class="text-indigo-600 font-semibold">.csv</code> untuk memperbarui database Google Sheets secara otomatis.</p>
+          </div>
+          <button onclick="downloadTemplateExcel()" class="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold shrink-0 transition-all">
+            Unduh Template Excel
+          </button>
+        </div>
+
+        <form id="uploadForm" onsubmit="handleExcelUpload(event)" class="space-y-5">
+          <!-- Input Password Admin -->
+          <div>
+            <label for="adminPassword" class="block text-sm font-semibold text-slate-700 mb-1.5">Password Admin</label>
+            <input 
+              type="password" 
+              id="adminPassword" 
+              placeholder="Masukkan password admin (default: admin123)" 
+              required
+              class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600"
+            />
+          </div>
+
+          <!-- Input File Excel -->
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Pilih File Excel Hasil Ujian</label>
+            <div class="border-2 border-dashed border-slate-300 rounded-xl p-6 text-center hover:border-indigo-500 transition-colors bg-slate-50/50">
+              <input 
+                type="file" 
+                id="excelFileInput" 
+                accept=".xlsx, .xls, .csv" 
+                onchange="previewExcelFile(event)"
+                required
+                class="block w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-600 file:text-white hover:file:bg-indigo-700 cursor-pointer"
+              />
+              <p class="text-xs text-slate-400 mt-3">Pastikan baris pertama Excel memiliki kolom: <strong>NISN, Nama, Kelas, [Mata Pelajaran...], Rata_Rata, Status</strong></p>
+            </div>
+          </div>
+
+          <!-- Preview Data Sebelum Upload -->
+          <div id="excelPreviewBox" class="hidden bg-slate-50 rounded-xl p-4 border border-slate-200">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-slate-700 uppercase">Pratinjau Data Terbaca</span>
+              <span id="excelRowCount" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700">0 Siswa</span>
+            </div>
+            <div class="overflow-x-auto max-h-48 text-xs">
+              <table class="w-full text-left border-collapse">
+                <thead id="previewThead" class="bg-slate-200/70 text-slate-700"></thead>
+                <tbody id="previewTbody" class="divide-y divide-slate-200 bg-white"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Status Upload -->
+          <div id="uploadStatusAlert" class="hidden p-4 rounded-xl text-sm"></div>
+
+          <button 
+            type="submit" 
+            id="btnUpload"
+            disabled
+            class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+          >
+            <span id="btnUploadText">Sinkronkan ke Google Sheets</span>
+          </button>
+        </form>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-200 bg-white py-6 text-center text-xs text-slate-400 no-print">
+    &copy; 2026 Sistem Informasi Pengumuman Hasil Ujian Siswa.
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT LOGIC                                                      -->
+  <!-- ===================================================================== -->
+  <script>
+    /**
+     * KONFIGURASI PENTING:
+     * Ganti string kosong di bawah ini dengan URL Web App dari Google Apps Script Anda.
+     * Contoh: "https://script.google.com/macros/s/AKfycbx.../exec"
+     */
+    const API_URL = ""; 
+
+    // Data dummy untuk simulasi langsung jika API_URL belum diisi
+    const MOCK_DATABASE = [
+      {
+        NISN: "1234567890",
+        Nama: "Alya Putri Ramadhani",
+        Kelas: "XII IPA 1",
+        Matematika: 92,
+        Bahasa_Indonesia: 88,
+        Bahasa_Inggris: 90,
+        IPA: 94,
+        Rata_Rata: 91.0,
+        Status: "LULUS"
+      },
+      {
+        NISN: "0987654321",
+        Nama: "Budi Santoso",
+        Kelas: "XII IPS 2",
+        Matematika: 58,
+        Bahasa_Indonesia: 65,
+        Bahasa_Inggris: 60,
+        IPA: 55,
+        Rata_Rata: 59.5,
+        Status: "TIDAK LULUS"
+      }
+    ];
+
+    let parsedExcelData = [];
+
+    // Tampilkan banner peringatan jika API_URL masih kosong
+    window.addEventListener("DOMContentLoaded", () => {
+      if (!API_URL || API_URL.trim() === "") {
+        document.getElementById("apiWarningBanner").classList.remove("hidden");
+      }
+    });
+
+    /**
+     * Berpindah antara tab Cek Hasil Siswa dan Upload Excel Admin
+     */
+    function switchTab(tab) {
+      const viewSiswa = document.getElementById("viewSiswa");
+      const viewAdmin = document.getElementById("viewAdmin");
+      const tabSiswa = document.getElementById("tabSiswa");
+      const tabAdmin = document.getElementById("tabAdmin");
+
+      if (tab === "siswa") {
+        viewSiswa.classList.remove("hidden");
+        viewAdmin.classList.add("hidden");
+        tabSiswa.className = "px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-indigo-600 shadow-sm transition-all";
+        tabAdmin.className = "px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition-all";
+      } else {
+        viewSiswa.classList.add("hidden");
+        viewAdmin.classList.remove("hidden");
+        tabAdmin.className = "px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-indigo-600 shadow-sm transition-all";
+        tabSiswa.className = "px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition-all";
+      }
+    }
+
+    /**
+     * Proses Pencarian NISN Siswa
+     */
+    async function handleSearch(event) {
+      event.preventDefault();
+      const nisn = document.getElementById("nisnInput").value.trim();
+      if (!nisn) return;
+
+      setLoadingState(true);
+      hideError();
+      document.getElementById("resultCard").classList.add("hidden");
+
+      try {
+        let result;
+
+        // Jika API_URL belum dikonfigurasi, gunakan data dummy lokal untuk demo
+        if (!API_URL || API_URL.trim() === "") {
+          await new Promise(resolve => setTimeout(resolve, 600)); // Simulasi jeda jaringan
+          const found = MOCK_DATABASE.find(s => s.NISN === nisn);
+          if (found) {
+            result = { status: "success", data: found };
+          } else {
+            result = { status: "not_found", message: `NISN ${nisn} tidak ditemukan di data demo. Coba gunakan 1234567890 atau 0987654321.` };
+          }
+        } else {
+          // Fetch ke Google Apps Script Web App
+          const response = await fetch(`${API_URL}?nisn=${encodeURIComponent(nisn)}`);
+          if (!response.ok) throw new Error("Gagal terhubung ke server Google.");
+          result = await response.json();
+        }
+
+        if (result.status === "success" && result.data) {
+          renderStudentCard(result.data);
+        } else {
+          showError(result.message || "Data siswa tidak ditemukan.");
+        }
+
+      } catch (error) {
+        showError("Terjadi kesalahan koneksi: " + error.message);
+      } finally {
+        setLoadingState(false);
+      }
+    }
+
+    /**
+     * Menampilkan data siswa dan rincian nilai ke dalam kartu hasil
+     */
+    function renderStudentCard(data) {
+      // Ambil kolom identitas utama (case-insensitive)
+      const getField = (keyName) => {
+        const foundKey = Object.keys(data).find(k => k.toLowerCase() === keyName.toLowerCase());
+        return foundKey ? data[foundKey] : "-";
+      };
+
+      const nama = getField("Nama");
+      const nisn = getField("NISN");
+      const kelas = getField("Kelas");
+      const statusRaw = String(getField("Status")).toUpperCase();
+      const rataRata = getField("Rata_Rata");
+
+      document.getElementById("resNama").textContent = nama;
+      document.getElementById("resNisn").textContent = nisn;
+      document.getElementById("resKelas").textContent = kelas;
+      document.getElementById("resStatus").textContent = statusRaw;
+
+      // Atur warna banner berdasarkan status kelulusan
+      const statusBanner = document.getElementById("statusBanner");
+      const statusBadgeIcon = document.getElementById("statusBadgeIcon");
+      const isLulus = statusRaw.includes("LULUS") && !statusRaw.includes("TIDAK");
+
+      if (isLulus) {
+        statusBanner.className = "px-6 py-6 sm:px-8 bg-emerald-600 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4";
+        statusBadgeIcon.innerHTML = `<svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" /></svg>`;
+      } else {
+        statusBanner.className = "px-6 py-6 sm:px-8 bg-rose-600 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4";
+        statusBadgeIcon.innerHTML = `<svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12" /></svg>`;
+      }
+
+      // Render tabel nilai mata pelajaran secara dinamis (semua kolom selain identitas & status)
+      const excludedKeys = ["nisn", "nama", "kelas", "status", "rata_rata", "rata-rata"];
+      const tbody = document.getElementById("gradesTableBody");
+      tbody.innerHTML = "";
+
+      Object.keys(data).forEach(key => {
+        if (!excludedKeys.includes(key.toLowerCase())) {
+          // Ubah underscore menjadi spasi agar rapi (contoh: Bahasa_Indonesia -> Bahasa Indonesia)
+          const mapelLabel = key.replace(/_/g, " ");
+          const nilaiVal = data[key];
+
+          const tr = document.createElement("tr");
+          tr.className = "hover:bg-slate-50/80 transition-colors";
+          tr.innerHTML = `
+            <td class="py-3 px-4 font-medium text-slate-700">${mapelLabel}</td>
+            <td class="py-3 px-4 text-right font-bold text-slate-900">${nilaiVal}</td>
+          `;
+          tbody.appendChild(tr);
+        }
+      });
+
+      // Render baris Rata-Rata di footer tabel
+      const tfoot = document.getElementById("gradesTableFooter");
+      if (rataRata !== "-") {
+        tfoot.innerHTML = `
+          <tr>
+            <td class="py-3.5 px-4">Nilai Rata-Rata</td>
+            <td class="py-3.5 px-4 text-right text-indigo-600 text-base">${rataRata}</td>
+          </tr>
+        `;
+      } else {
+        tfoot.innerHTML = "";
+      }
+
+      document.getElementById("resultCard").classList.remove("hidden");
+    }
+
+    function resetSearch() {
+      document.getElementById("nisnInput").value = "";
+      document.getElementById("resultCard").classList.add("hidden");
+      hideError();
+      document.getElementById("nisnInput").focus();
+    }
+
+    function setLoadingState(isLoading) {
+      const btn = document.getElementById("btnSearch");
+      const icon = document.getElementById("searchIcon");
+      const spinner = document.getElementById("loadingSpinner");
+      const text = document.getElementById("btnSearchText");
+
+      btn.disabled = isLoading;
+      if (isLoading) {
+        icon.classList.add("hidden");
+        spinner.classList.remove("hidden");
+        text.textContent = "Mencari...";
+      } else {
+        icon.classList.remove("hidden");
+        spinner.classList.add("hidden");
+        text.textContent = "Lihat Hasil";
+      }
+    }
+
+    function showError(msg) {
+      const alertBox = document.getElementById("errorAlert");
+      document.getElementById("errorMessage").textContent = msg;
+      alertBox.classList.remove("hidden");
+    }
+
+    function hideError() {
+      document.getElementById("errorAlert").classList.add("hidden");
+    }
+
+    /**
+     * =========================================================================
+     * FITUR ADMIN: PARSING EXCEL DI BROWSER & UPLOAD KE GOOGLE APPS SCRIPT
+     * =========================================================================
+     */
+    function previewExcelFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: "array" });
+          const firstSheetName = workbook.SheetNames[0];
+          const worksheet = workbook.Sheets[firstSheetName];
+
+          // Konversi sheet menjadi array of JSON objects
+          const jsonRows = XLSX.utils.sheet_to_json(worksheet, { defval: "" });
+
+          if (jsonRows.length === 0) {
+            alertUploadStatus("error", "File Excel kosong atau tidak memiliki data baris.");
+            return;
+          }
+
+          parsedExcelData = jsonRows;
+          renderExcelPreview(jsonRows);
+          document.getElementById("btnUpload").disabled = false;
+          document.getElementById("uploadStatusAlert").classList.add("hidden");
+
+        } catch (err) {
+          alertUploadStatus("error", "Gagal membaca file Excel: " + err.message);
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function renderExcelPreview(rows) {
+      const previewBox = document.getElementById("excelPreviewBox");
+      const thead = document.getElementById("previewThead");
+      const tbody = document.getElementById("previewTbody");
+      const rowCount = document.getElementById("excelRowCount");
+
+      rowCount.textContent = `${rows.length} Siswa`;
+      const headers = Object.keys(rows[0]);
+
+      thead.innerHTML = `<tr>${headers.map(h => `<th class="py-2 px-3 border-b border-slate-200">${h}</th>`).join("")}</tr>`;
+      
+      // Tampilkan maksimal 5 baris pertama sebagai pratinjau
+      const sampleRows = rows.slice(0, 5);
+      tbody.innerHTML = sampleRows.map(row => {
+        return `<tr>${headers.map(h => `<td class="py-1.5 px-3 whitespace-nowrap">${row[h]}</td>`).join("")}</tr>`;
+      }).join("");
+
+      previewBox.classList.remove("hidden");
+    }
+
+    async function handleExcelUpload(event) {
+      event.preventDefault();
+      if (parsedExcelData.length === 0) return;
+
+      const password = document.getElementById("adminPassword").value;
+      const btnUpload = document.getElementById("btnUpload");
+      const btnUploadText = document.getElementById("btnUploadText");
+
+      if (!API_URL || API_URL.trim() === "") {
+        alertUploadStatus("error", "API_URL belum diisi! Masukkan URL Google Apps Script di dalam kode index.html terlebih dahulu.");
+        return;
+      }
+
+      btnUpload.disabled = true;
+      btnUploadText.textContent = "Mengunggah ke Google Sheets...";
+
+      try {
+        // Mengirim POST menggunakan text/plain agar terhindar dari blokir CORS preflight Apps Script
+        const response = await fetch(API_URL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "text/plain;charset=utf-8"
+          },
+          body: JSON.stringify({
+            password: password,
+            data: parsedExcelData
+          })
+        });
+
+        const result = await response.json();
+
+        if (result.status === "success") {
+          alertUploadStatus("success", result.message);
+          document.getElementById("uploadForm").reset();
+          document.getElementById("excelPreviewBox").classList.add("hidden");
+          parsedExcelData = [];
+        } else {
+          alertUploadStatus("error", result.message || "Gagal mengunggah data.");
+        }
+      } catch (error) {
+        alertUploadStatus("error", "Kesalahan jaringan saat mengunggah: " + error.message);
+      } finally {
+        btnUpload.disabled = false;
+        btnUploadText.textContent = "Sinkronkan ke Google Sheets";
+      }
+    }
+
+    function alertUploadStatus(type, message) {
+      const box = document.getElementById("uploadStatusAlert");
+      box.classList.remove("hidden");
+      if (type === "success") {
+        box.className = "p-4 rounded-xl text-sm bg-emerald-50 border border-emerald-200 text-emerald-800 font-medium";
+      } else {
+        box.className = "p-4 rounded-xl text-sm bg-rose-50 border border-rose-200 text-rose-800 font-medium";
+      }
+      box.textContent = message;
+    }
+
+    /**
+     * Membuat & mengunduh template file Excel contoh bagi admin
+     */
+    function downloadTemplateExcel() {
+      const templateData = [
+        {
+          NISN: "1234567890",
+          Nama: "Alya Putri Ramadhani",
+          Kelas: "XII IPA 1",
+          Matematika: 92,
+          Bahasa_Indonesia: 88,
+          Bahasa_Inggris: 90,
+          IPA: 94,
+          Rata_Rata: 91.0,
+          Status: "LULUS"
+        },
+        {
+          NISN: "0987654321",
+          Nama: "Budi Santoso",
+          Kelas: "XII IPS 2",
+          Matematika: 58,
+          Bahasa_Indonesia: 65,
+          Bahasa_Inggris: 60,
+          IPA: 55,
+          Rata_Rata: 59.5,
+          Status: "TIDAK LULUS"
+        }
+      ];
+
+      const worksheet = XLSX.utils.json_to_sheet(templateData);
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, "DataSiswa");
+      XLSX.writeFile(workbook, "Template_Nilai_Ujian_Siswa.xlsx");
+    }
+  </script>
+</body>
+</html>
