@@ -575,8 +575,20 @@
             throw new Error("Password demo salah! Gunakan: smpn8mgl");
           }
         } else {
-          const res = await fetch(`${API_URL}?action=verifyAdmin&password=${encodeURIComponent(pass)}`);
-          const json = await res.json();
+          if (!API_URL.includes("/exec")) {
+            throw new Error("URL Apps Script di index.html salah! Pastikan berakhiran /exec (bukan /dev atau link Google Sheets).");
+          }
+          const res = await fetch(`${API_URL}?action=verifyAdmin&password=${encodeURIComponent(pass)}`, {
+            method: "GET",
+            redirect: "follow"
+          });
+          const textRes = await res.text();
+          let json;
+          try {
+            json = JSON.parse(textRes);
+          } catch (parseErr) {
+            throw new Error("Google Apps Script belum diatur ke akses 'Siapa saja (Anyone)'. Silakan Deploy ulang dan pilih 'Siapa saja'.");
+          }
           if (json.status === "success") {
             authenticatedAdminPass = pass;
             closeAdminLoginModal();
@@ -751,6 +763,7 @@
       try {
         const response = await fetch(API_URL, {
           method: "POST",
+          redirect: "follow",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify({
             password: authenticatedAdminPass,
@@ -816,7 +829,10 @@
           records = found;
         } else {
           const url = `${API_URL}?nis=${encodeURIComponent(nis)}&nama=${encodeURIComponent(nama)}`;
-          const response = await fetch(url);
+          const response = await fetch(url, {
+            method: "GET",
+            redirect: "follow"
+          });
           if (!response.ok) throw new Error("Server Google tidak merespons.");
           const json = await response.json();
 
