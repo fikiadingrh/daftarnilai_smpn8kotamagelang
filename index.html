@@ -62,9 +62,9 @@
     <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-3">
       <!-- Logo & Nama Sekolah -->
       <div class="flex items-center gap-3 sm:gap-3.5">
-        <!-- Wadah Logo (Otomatis menampilkan gambar logo jika SCHOOL_LOGO_URL diisi) -->
+        <!-- Wadah Logo (Otomatis menampilkan gambar logo.png di GitHub jika tersedia) -->
         <div id="schoolLogoContainer" class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-blue-600 via-indigo-600 to-cyan-500 text-white flex flex-col items-center justify-center shadow-md shadow-blue-500/20 shrink-0 overflow-hidden">
-          <img id="schoolLogoImg" src="" alt="Logo SMPN 8 Kota Magelang" class="hidden w-full h-full object-contain p-1 bg-white" />
+          <img id="schoolLogoImg" src="logo.png" alt="Logo SMPN 8 Kota Magelang" onload="this.classList.remove('hidden'); document.getElementById('schoolLogoFallback').classList.add('hidden');" onerror="this.classList.add('hidden'); document.getElementById('schoolLogoFallback').classList.remove('hidden');" class="hidden w-full h-full object-contain p-1 bg-white" />
           <div id="schoolLogoFallback" class="flex flex-col items-center justify-center">
             <span class="font-display font-bold text-base sm:text-lg leading-none tracking-tight">SMPN</span>
             <span class="font-display font-bold text-sm sm:text-base leading-none text-amber-300">8 MGL</span>
@@ -470,6 +470,55 @@
     </div>
   </div>
 
+  <!-- ===================================================================== -->
+  <!-- MODAL VERIFIKASI PASSWORD GURU / ADMIN                                -->
+  <!-- ===================================================================== -->
+  <div id="adminLoginModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-slate-100 relative">
+      <button type="button" onclick="closeAdminLoginModal()" class="absolute top-5 right-5 text-slate-400 hover:text-slate-700 p-1.5 rounded-xl hover:bg-slate-100">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+
+      <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mb-4">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+        </svg>
+      </div>
+
+      <h3 class="text-xl font-extrabold text-slate-900">Verifikasi Guru / Admin</h3>
+      <p class="text-xs sm:text-sm text-slate-500 mt-1 mb-5">
+        Halaman unggah nilai hanya dapat diakses oleh Bapak/Ibu Guru SMPN 8 Kota Magelang.
+      </p>
+
+      <form onsubmit="handleAdminLogin(event)" class="space-y-4">
+        <div>
+          <label for="modalAdminPass" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+            Password Guru
+          </label>
+          <input 
+            type="password" 
+            id="modalAdminPass" 
+            placeholder="Masukkan password guru..." 
+            required
+            class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-600"
+          />
+        </div>
+
+        <div id="modalLoginError" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold"></div>
+
+        <button 
+          type="submit" 
+          id="btnModalLogin"
+          class="w-full py-3 rounded-xl bg-slate-900 hover:bg-blue-700 text-white font-bold text-sm transition-all"
+        >
+          Masuk ke Panel Guru
+        </button>
+      </form>
+    </div>
+  </div>
+
   <!-- Footer -->
   <footer class="border-t border-slate-200/80 bg-white/80 py-6 text-center text-xs text-slate-500 no-print">
     <p class="font-semibold text-slate-700">SMP Negeri 8 Kota Magelang</p>
@@ -489,7 +538,7 @@
      * =========================================================================
      */
     const API_URL = "https://script.google.com/macros/s/AKfycbzptPSLzbn6DPV4jBye3DHtvWE6tSnPYno2D5XeuJoSKDoHmpxTgp60c1UKzMtJc5Br/exec"; 
-    const SCHOOL_LOGO_URL = "https://ibb.co.com/JR9zW6mr"; // Contoh: "logo.png" atau "https://link-gambar-logo.png"
+    const SCHOOL_LOGO_URL = "https://i.ibb.co.com/QF467SpY/logosmpn8kotamagelang.png"; // File logo.png di folder utama GitHub
 
     // State Aplikasi
     let authenticatedAdminPass = "";
@@ -497,6 +546,9 @@
     let currentStudentData = null; // { profile, recordsBySession, sessionOrder }
     let chartInstance = null;
     let pendingDeleteTarget = "";
+
+    // Data Simulasi (Hanya aktif jika API_URL kosong)
+    const DEMO_DATABASE = [
       { sesi: "PTS Ganjil 2025/2026", nis: "10001", nama: "AHMAD MUZAKI", kelas: "VII A", mapel: "PAI", nilai: 70 },
       { sesi: "PTS Ganjil 2025/2026", nis: "10001", nama: "AHMAD MUZAKI", kelas: "VII A", mapel: "Matematika", nilai: 65 },
       { sesi: "PTS Ganjil 2025/2026", nis: "10001", nama: "AHMAD MUZAKI", kelas: "VII A", mapel: "Bahasa Indonesia", nilai: 74 },
@@ -844,6 +896,78 @@
         }
       } catch (err) {
         showUploadAlert("error", "❌ Gagal menghapus data: " + err.message);
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 3. PENCARIAN NILAI SISWA, MOTIVASI & GRAFIK PERKEMBANGAN
+     * =========================================================================
+     */
+    async function handleStudentSearch(e) {
+      e.preventDefault();
+      const nis = document.getElementById("inputNis").value.trim();
+      const nama = document.getElementById("inputNama").value.trim();
+
+      if (!nis || !nama) return;
+
+      setSearchLoading(true);
+      document.getElementById("studentErrorBox").classList.add("hidden");
+      document.getElementById("studentResultSection").classList.add("hidden");
+
+      try {
+        let profile = null;
+        let records = [];
+
+        if (!API_URL || API_URL.trim() === "") {
+          // Mode Simulasi
+          await new Promise(r => setTimeout(r, 400));
+          const matches = DEMO_DATABASE.filter(item =>
+            item.nis === nis && item.nama.toLowerCase().includes(nama.toLowerCase())
+          );
+          if (matches.length === 0) {
+            throw new Error(`Data dengan NIS "${nis}" dan Nama "${nama}" tidak ditemukan di data simulasi. Coba NIS: 10001 & Nama: AHMAD MUZAKI.`);
+          }
+          profile = { nis: matches[0].nis, nama: matches[0].nama, kelas: matches[0].kelas };
+          records = matches;
+        } else {
+          // Mode Live Google Sheets
+          const url = `${API_URL}?nis=${encodeURIComponent(nis)}&nama=${encodeURIComponent(nama)}`;
+          const res = await fetch(url, { method: "GET", redirect: "follow" });
+          const textRes = await res.text();
+          let json;
+          try {
+            json = JSON.parse(textRes);
+          } catch (parseErr) {
+            throw new Error("Koneksi ke Google Apps Script terblokir. Pastikan Web App sudah di-deploy dengan akses 'Siapa saja (Anyone)'.");
+          }
+
+          if (json.status !== "success") {
+            throw new Error(json.message || "Data siswa tidak ditemukan.");
+          }
+          profile = json.profile;
+          records = json.records;
+        }
+
+        // Kelompokkan nilai berdasarkan Sesi / Semester
+        const recordsBySession = {};
+        const sessionOrder = [];
+        records.forEach(r => {
+          if (!recordsBySession[r.sesi]) {
+            recordsBySession[r.sesi] = [];
+            sessionOrder.push(r.sesi);
+          }
+          recordsBySession[r.sesi].push(r);
+        });
+
+        currentStudentData = { profile, recordsBySession, sessionOrder };
+        renderStudentReport();
+
+      } catch (err) {
+        document.getElementById("studentErrorMsg").textContent = err.message;
+        document.getElementById("studentErrorBox").classList.remove("hidden");
+      } finally {
+        setSearchLoading(false);
       }
     }
 
