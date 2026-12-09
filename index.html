@@ -3,32 +3,43 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Portal Pengumuman Hasil Ujian Siswa</title>
+  <title>Portal Hasil Ujian & Evaluasi Siswa | SMPN 8 Kota Magelang</title>
   
-  <!-- Tailwind CSS CDN -->
+  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   
-  <!-- Google Fonts: Plus Jakarta Sans -->
+  <!-- Google Fonts: Plus Jakarta Sans & Fredoka (untuk sentuhan ramah siswa) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   
-  <!-- SheetJS (xlsx) untuk membaca file Excel di browser pada mode Admin -->
+  <!-- SheetJS (xlsx) untuk baca & buat template Excel -->
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+
+  <!-- Chart.js untuk Diagram Perkembangan Nilai Antar Semester -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
   <style>
     body {
       font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #f0f4f8;
+      background-image: radial-gradient(#cbd5e1 0.75px, transparent 0.75px);
+      background-size: 20px 20px;
     }
-    /* Pengaturan khusus saat mencetak kartu hasil ujian */
+    .font-display {
+      font-family: 'Fredoka', sans-serif;
+    }
     @media print {
+      body {
+        background: white !important;
+      }
       body * {
         visibility: hidden;
       }
-      #printableArea, #printableArea * {
+      #printableReport, #printableReport * {
         visibility: visible;
       }
-      #printableArea {
+      #printableReport {
         position: absolute;
         left: 0;
         top: 0;
@@ -42,243 +53,383 @@
     }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col selection:bg-indigo-600 selection:text-white">
+<body class="text-slate-800 min-h-screen flex flex-col selection:bg-blue-600 selection:text-white">
 
-  <!-- Navbar -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
-    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
-          SKL
+  <!-- ===================================================================== -->
+  <!-- NAVBAR IDENTITAS SMPN 8 KOTA MAGELANG                                 -->
+  <!-- ===================================================================== -->
+  <header class="bg-white/90 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-30 no-print">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-3">
+      <!-- Logo & Nama Sekolah -->
+      <div class="flex items-center gap-3 sm:gap-3.5">
+        <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-blue-600 via-indigo-600 to-cyan-500 text-white flex flex-col items-center justify-center shadow-md shadow-blue-500/20 shrink-0">
+          <span class="font-display font-bold text-base sm:text-lg leading-none tracking-tight">SMPN</span>
+          <span class="font-display font-bold text-sm sm:text-base leading-none text-amber-300">8 MGL</span>
         </div>
         <div>
-          <h1 class="font-bold text-slate-900 text-sm sm:text-base leading-tight">Portal Pengumuman Ujian</h1>
-          <p class="text-xs text-slate-500">Tahun Ajaran 2025/2026</p>
+          <div class="flex items-center gap-2">
+            <h1 class="font-extrabold text-slate-900 text-sm sm:text-lg tracking-tight leading-tight">
+              SMPN 8 KOTA MAGELANG
+            </h1>
+            <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-700 uppercase">
+              E-Rapor & Evaluasi
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 font-medium">Sistem Informasi Capaian Hasil Ujian Siswa</p>
         </div>
       </div>
 
-      <!-- Navigasi Mode Siswa / Admin -->
-      <nav class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
-        <button id="tabSiswa" onclick="switchTab('siswa')" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-indigo-600 shadow-sm transition-all">
-          Cek Hasil Siswa
+      <!-- Tombol Akses Guru / Kembali ke Siswa -->
+      <div class="flex items-center gap-2">
+        <button id="btnNavSiswa" onclick="switchToSiswa()" class="hidden px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-all">
+          &larr; Halaman Siswa
         </button>
-        <button id="tabAdmin" onclick="switchTab('admin')" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition-all">
-          Upload Excel (Admin)
+        <button id="btnNavGuru" onclick="openAdminLoginModal()" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 hover:bg-blue-700 text-white shadow-sm transition-all flex items-center gap-1.5">
+          <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+          <span>Portal Guru</span>
         </button>
-      </nav>
+      </div>
     </div>
   </header>
 
-  <!-- Banner Peringatan Konfigurasi API (Muncul otomatis jika API_URL belum diisi) -->
-  <div id="apiWarningBanner" class="hidden bg-amber-50 border-b border-amber-200 px-4 py-3 text-xs sm:text-sm text-amber-800 no-print">
-    <div class="max-w-5xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-      <div>
-        <strong class="font-semibold">Mode Demo Aktif:</strong> URL Google Apps Script belum diatur. Coba cari dengan NISN contoh: <code class="bg-amber-100 px-1.5 py-0.5 rounded font-mono font-bold">1234567890</code> atau <code class="bg-amber-100 px-1.5 py-0.5 rounded font-mono font-bold">0987654321</code>.
-      </div>
-      <span class="text-xs text-amber-700 font-medium">Isi variabel <code>API_URL</code> di kode HTML untuk terhubung ke Google Sheets.</span>
+  <!-- Banner Demo (Otomatis hilang jika API_URL sudah diisi) -->
+  <div id="demoBanner" class="hidden bg-gradient-to-r from-amber-500 to-orange-500 text-white px-4 py-2.5 text-xs sm:text-sm no-print shadow-sm">
+    <div class="max-w-5xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+      <p>
+        <strong>Mode Simulasi Aktif:</strong> URL Google Apps Script belum diisi di kode. Coba cari NIS: <code class="bg-black/20 px-1.5 py-0.5 rounded font-mono font-bold">10001</code> & Nama: <code class="bg-black/20 px-1.5 py-0.5 rounded font-mono font-bold">AHMAD MUZAKI</code>
+      </p>
+      <span class="text-[11px] opacity-90">Password Demo Guru: <b>smpn8mgl</b></span>
     </div>
   </div>
 
-  <!-- Main Content -->
-  <main class="flex-grow max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12">
+  <!-- ===================================================================== -->
+  <!-- MAIN CONTENT                                                          -->
+  <!-- ===================================================================== -->
+  <main class="flex-grow max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10">
 
-    <!-- ===================================================================== -->
-    <!-- VIEW 1: HALAMAN CEK KELULUSAN SISWA                                   -->
-    <!-- ===================================================================== -->
+    <!-- =================================================================== -->
+    <!-- VIEW 1: PORTAL CEK NILAI & EVALUASI SISWA                           -->
+    <!-- =================================================================== -->
     <section id="viewSiswa" class="space-y-8">
-      <!-- Hero & Form Pencarian -->
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8 text-center max-w-2xl mx-auto no-print">
-        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 mb-4">
-          <span class="w-2 h-2 rounded-full bg-indigo-600 animate-pulse"></span>
-          Pengumuman Resmi Hasil Ujian
-        </span>
-        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mb-2">
-          Cek Status Kelulusan & Nilai
-        </h2>
-        <p class="text-sm sm:text-base text-slate-500 mb-6">
-          Masukkan 10 digit Nomor Induk Siswa Nasional (NISN) Anda pada kolom di bawah ini untuk melihat transkrip nilai hasil ujian.
-        </p>
+      
+      <!-- Card Pencarian Siswa -->
+      <div class="bg-white rounded-3xl shadow-xl shadow-slate-200/60 border border-slate-100 p-6 sm:p-10 relative overflow-hidden no-print">
+        <!-- Dekorasi Latar -->
+        <div class="absolute -top-16 -right-16 w-48 h-48 rounded-full bg-blue-50 pointer-events-none"></div>
+        <div class="absolute -bottom-16 -left-16 w-40 h-40 rounded-full bg-amber-50 pointer-events-none"></div>
 
-        <form id="searchForm" onsubmit="handleSearch(event)" class="flex flex-col sm:flex-row gap-3 max-w-lg mx-auto">
-          <div class="relative flex-grow">
-            <input 
-              type="text" 
-              id="nisnInput" 
-              inputmode="numeric"
-              placeholder="Contoh: 1234567890" 
-              required
-              class="w-full px-4 py-3.5 rounded-xl border border-slate-300 text-slate-900 font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-transparent transition-all"
-            />
+        <div class="relative z-10 max-w-xl mx-auto text-center">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-50 border border-blue-100 text-blue-700 text-xs font-bold mb-4">
+            <span>🎓</span>
+            <span>Pantau Prestasi & Perkembangan Belajarmu!</span>
           </div>
-          <button 
-            type="submit" 
-            id="btnSearch"
-            class="px-6 py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-semibold shadow-sm shadow-indigo-200 transition-all flex items-center justify-center gap-2 shrink-0 disabled:opacity-60 disabled:cursor-not-allowed"
-          >
-            <svg id="searchIcon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-            </svg>
-            <svg id="loadingSpinner" class="hidden animate-spin w-5 h-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-            </svg>
-            <span id="btnSearchText">Lihat Hasil</span>
-          </button>
-        </form>
+          <h2 class="font-display text-2xl sm:text-4xl font-bold text-slate-900 tracking-tight mb-2">
+            Cek Hasil Ujian Siswa
+          </h2>
+          <p class="text-sm sm:text-base text-slate-500 mb-7">
+            Masukkan <strong>NIS</strong> dan <strong>Nama Lengkap</strong> kamu untuk melihat daftar nilai mata pelajaran yang sudah diunggah Bapak/Ibu Guru serta grafik perkembanganmu.
+          </p>
 
-        <!-- Pesan Error / Tidak Ditemukan -->
-        <div id="errorAlert" class="hidden mt-5 p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm text-left flex items-start gap-3 max-w-lg mx-auto">
-          <svg class="w-5 h-5 text-rose-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-          <span id="errorMessage">Data tidak ditemukan.</span>
+          <form id="studentSearchForm" onsubmit="handleStudentSearch(event)" class="space-y-4 text-left">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="inputNis" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                  Nomor Induk Siswa (NIS)
+                </label>
+                <input 
+                  type="text" 
+                  id="inputNis" 
+                  inputmode="numeric"
+                  placeholder="Contoh: 10001" 
+                  required
+                  class="w-full px-4 py-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-slate-900 font-semibold placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent transition-all"
+                />
+              </div>
+              <div>
+                <label for="inputNama" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                  Nama Lengkap Siswa
+                </label>
+                <input 
+                  type="text" 
+                  id="inputNama" 
+                  placeholder="Contoh: AHMAD MUZAKI" 
+                  required
+                  class="w-full px-4 py-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-slate-900 font-semibold placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent transition-all"
+                />
+              </div>
+            </div>
+
+            <button 
+              type="submit" 
+              id="btnCariNilai"
+              class="w-full py-4 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 active:scale-[0.99] text-white font-bold text-base shadow-lg shadow-blue-600/25 transition-all flex items-center justify-center gap-2 disabled:opacity-60"
+            >
+              <svg id="iconSearch" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+              <svg id="spinnerSearch" class="hidden animate-spin w-5 h-5 text-white" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+              </svg>
+              <span id="textCariNilai">Buka Hasil Ujian Saya</span>
+            </button>
+          </form>
+
+          <!-- Alert Error Siswa -->
+          <div id="studentErrorBox" class="hidden mt-5 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-sm flex items-start gap-3 text-left">
+            <span class="text-lg leading-none">⚠️</span>
+            <span id="studentErrorMsg">Data tidak ditemukan.</span>
+          </div>
         </div>
       </div>
 
-      <!-- Kartu Hasil Pengumuman (Muncul setelah pencarian berhasil) -->
-      <div id="resultCard" class="hidden max-w-2xl mx-auto">
-        <div id="printableArea" class="bg-white rounded-2xl shadow-md border border-slate-200 overflow-hidden">
+      <!-- ================================================================= -->
+      <!-- HASIL RAPOR, MOTIVASI & GRAFIK PERKEMBANGAN SISWA                 -->
+      <!-- ================================================================= -->
+      <div id="studentResultSection" class="hidden space-y-6">
+        
+        <div id="printableReport" class="bg-white rounded-3xl shadow-xl shadow-slate-200/60 border border-slate-100 overflow-hidden">
           
-          <!-- Banner Status Kelulusan (Hijau untuk Lulus, Merah untuk Tidak Lulus) -->
-          <div id="statusBanner" class="px-6 py-6 sm:px-8 bg-emerald-600 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <p class="text-xs uppercase tracking-wider font-semibold opacity-90 mb-1">Status Kelulusan</p>
-              <h3 id="resStatus" class="text-2xl sm:text-3xl font-extrabold tracking-tight">LULUS</h3>
+          <!-- Kop Header Kartu Siswa -->
+          <div class="bg-gradient-to-r from-slate-900 via-blue-950 to-indigo-950 text-white p-6 sm:p-8">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/15 pb-5 mb-5">
+              <div>
+                <p class="text-xs font-bold uppercase tracking-widest text-amber-400">SMP NEGERI 8 KOTA MAGELANG</p>
+                <h3 class="font-display text-xl sm:text-2xl font-bold mt-0.5">Laporan Capaian Hasil Ujian</h3>
+              </div>
+              <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-white/10 text-xs font-semibold">
+                <span>📅</span>
+                <span id="badgeActiveSession">Sesi Ujian</span>
+              </div>
             </div>
-            <div id="statusBadgeIcon" class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center shrink-0">
-              <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
-              </svg>
-            </div>
-          </div>
 
-          <!-- Identitas Siswa -->
-          <div class="p-6 sm:p-8 border-b border-slate-100">
+            <!-- Identitas Siswa -->
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div>
-                <p class="text-xs font-medium text-slate-400 uppercase">Nama Lengkap</p>
-                <p id="resNama" class="font-bold text-slate-900 text-base sm:text-lg mt-0.5">-</p>
+              <div class="bg-white/5 rounded-2xl p-3.5 border border-white/10">
+                <p class="text-[11px] uppercase tracking-wider text-blue-200 font-semibold">Nama Siswa</p>
+                <p id="dispNama" class="font-bold text-base sm:text-lg text-white mt-0.5">-</p>
               </div>
-              <div>
-                <p class="text-xs font-medium text-slate-400 uppercase">NISN</p>
-                <p id="resNisn" class="font-mono font-semibold text-slate-800 text-base mt-0.5">-</p>
+              <div class="bg-white/5 rounded-2xl p-3.5 border border-white/10">
+                <p class="text-[11px] uppercase tracking-wider text-blue-200 font-semibold">Nomor Induk (NIS)</p>
+                <p id="dispNis" class="font-mono font-bold text-base sm:text-lg text-amber-300 mt-0.5">-</p>
               </div>
-              <div>
-                <p class="text-xs font-medium text-slate-400 uppercase">Kelas / Jurusan</p>
-                <p id="resKelas" class="font-semibold text-slate-800 text-base mt-0.5">-</p>
+              <div class="bg-white/5 rounded-2xl p-3.5 border border-white/10">
+                <p class="text-[11px] uppercase tracking-wider text-blue-200 font-semibold">Kelas</p>
+                <p id="dispKelas" class="font-bold text-base sm:text-lg text-white mt-0.5">-</p>
               </div>
             </div>
           </div>
 
-          <!-- Tabel Daftar Nilai Mata Pelajaran -->
-          <div class="p-6 sm:p-8">
-            <h4 class="text-sm font-bold text-slate-900 uppercase tracking-wider mb-4">Rincian Nilai Ujian</h4>
-            <div class="overflow-hidden rounded-xl border border-slate-200">
+          <!-- Kartu Kata-Kata Motivasi Dinamis Berdasarkan Nilai -->
+          <div class="p-6 sm:px-8 pt-6 pb-2">
+            <div id="motivationCard" class="rounded-2xl p-5 border flex flex-col sm:flex-row items-start sm:items-center gap-4 transition-all">
+              <div id="motivationEmoji" class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shrink-0 shadow-sm">
+                🌟
+              </div>
+              <div>
+                <div class="flex flex-wrap items-center gap-2 mb-1">
+                  <span id="motivationTitle" class="font-extrabold text-sm sm:text-base">Pesan Semangat Untukmu!</span>
+                  <span id="motivationBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full">Rata-rata: -</span>
+                </div>
+                <p id="motivationText" class="text-xs sm:text-sm leading-relaxed">
+                  Teruslah belajar dan jangan pernah menyerah!
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pemilih Sesi / Semester (Jika siswa memiliki riwayat > 1 semester) -->
+          <div class="px-6 sm:px-8 pt-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+              <div>
+                <h4 class="font-bold text-slate-900 text-base">Daftar Nilai Mata Pelajaran</h4>
+                <p class="text-xs text-slate-500">Hanya menampilkan mata pelajaran yang nilainya sudah diunggah oleh guru.</p>
+              </div>
+              <div class="flex items-center gap-2 no-print">
+                <label for="sessionSelector" class="text-xs font-bold text-slate-600">Pilih Sesi:</label>
+                <select id="sessionSelector" onchange="handleSessionChange()" class="px-3.5 py-2 rounded-xl bg-blue-50 border border-blue-200 text-blue-800 text-xs sm:text-sm font-bold focus:outline-none focus:ring-2 focus:ring-blue-600 cursor-pointer">
+                  <!-- Opsi semester diisi otomatis oleh JS -->
+                </select>
+              </div>
+            </div>
+
+            <!-- Tabel Nilai Mata Pelajaran pada Sesi Terpilih -->
+            <div class="mt-4 overflow-hidden rounded-2xl border border-slate-200">
               <table class="w-full text-left border-collapse">
                 <thead>
-                  <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase">
-                    <th class="py-3 px-4">Mata Pelajaran</th>
-                    <th class="py-3 px-4 text-right">Nilai</th>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-xs font-extrabold text-slate-500 uppercase">
+                    <th class="py-3.5 px-4 w-12 text-center">No</th>
+                    <th class="py-3.5 px-4">Mata Pelajaran</th>
+                    <th class="py-3.5 px-4 text-center">Predikat</th>
+                    <th class="py-3.5 px-4 text-right">Nilai</th>
                   </tr>
                 </thead>
-                <tbody id="gradesTableBody" class="divide-y divide-slate-100 text-sm">
-                  <!-- Baris nilai akan di-render secara dinamis via JS -->
+                <tbody id="subjectTableBody" class="divide-y divide-slate-100 text-sm">
+                  <!-- Baris mata pelajaran -->
                 </tbody>
-                <tfoot id="gradesTableFooter" class="bg-slate-50 border-t-2 border-slate-200 font-bold text-slate-900 text-sm">
-                  <!-- Rata-rata nilai -->
+                <tfoot class="bg-blue-50/70 border-t-2 border-blue-100 font-extrabold text-slate-900">
+                  <tr>
+                    <td colspan="3" class="py-3.5 px-4 text-sm">Nilai Rata-Rata Sesi Ini (<span id="countMapel">0</span> Mapel)</td>
+                    <td id="avgSessionScore" class="py-3.5 px-4 text-right text-lg text-blue-700">0</td>
+                  </tr>
                 </tfoot>
               </table>
             </div>
+          </div>
 
-            <p class="text-xs text-slate-400 mt-4 leading-relaxed">
-              * Dokumen ini dicetak secara elektronik melalui Portal Pengumuman Ujian. Apabila terdapat perbedaan data, harap segera menghubungi panitia ujian sekolah.
+          <!-- Diagram Perkembangan Nilai Antar Semester -->
+          <div class="p-6 sm:p-8">
+            <div class="bg-slate-50 rounded-2xl p-5 border border-slate-200/80">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                <div>
+                  <h4 class="font-bold text-slate-900 text-sm sm:text-base flex items-center gap-2">
+                    <span>📈</span>
+                    <span>Grafik Perkembangan Rata-Rata Nilai Antar Sesi / Semester</span>
+                  </h4>
+                  <p class="text-xs text-slate-500">Bahan evaluasi belajar bersama siswa, guru, dan orang tua/wali murid.</p>
+                </div>
+              </div>
+              <div class="relative h-56 sm:h-64 w-full">
+                <canvas id="progressChart"></canvas>
+              </div>
+            </div>
+
+            <p class="text-[11px] text-slate-400 mt-4 text-center">
+              Dokumen evaluasi resmi SMP Negeri 8 Kota Magelang. Dicetak melalui Portal Hasil Ujian Siswa.
             </p>
           </div>
         </div>
 
-        <!-- Tombol Aksi (Cetak & Cari Ulang) -->
-        <div class="mt-4 flex flex-wrap items-center justify-end gap-3 no-print">
-          <button onclick="resetSearch()" class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold transition-all">
-            Cari NISN Lain
+        <!-- Tombol Unduh / Cetak & Cari Ulang -->
+        <div class="flex flex-wrap items-center justify-between gap-3 no-print">
+          <button onclick="resetStudentSearch()" class="px-4 py-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-bold shadow-sm transition-all">
+            &larr; Cek Siswa Lain
           </button>
-          <button onclick="window.print()" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold shadow-sm flex items-center gap-2 transition-all">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
-            </svg>
-            Cetak Bukti Hasil (PDF)
-          </button>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button onclick="downloadStudentCSV()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm flex items-center gap-2 transition-all">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              Unduh Rekap Excel
+            </button>
+            <button onclick="window.print()" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold shadow-sm flex items-center gap-2 transition-all">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+              </svg>
+              Cetak / Simpan PDF
+            </button>
+          </div>
         </div>
       </div>
+
     </section>
 
-    <!-- ===================================================================== -->
-    <!-- VIEW 2: HALAMAN ADMIN (UPLOAD FILE EXCEL KE GOOGLE SHEETS)            -->
-    <!-- ===================================================================== -->
+    <!-- =================================================================== -->
+    <!-- VIEW 2: DASHBOARD KHUSUS GURU / ADMIN (TERPROTEKSI PASSWORD)        -->
+    <!-- =================================================================== -->
     <section id="viewAdmin" class="hidden max-w-2xl mx-auto space-y-6">
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
-        <div class="flex items-center justify-between gap-4 mb-6">
+      <div class="bg-white rounded-3xl shadow-xl shadow-slate-200/60 border border-slate-100 p-6 sm:p-8">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-100">
           <div>
-            <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Upload Data Nilai (Excel)</h2>
-            <p class="text-sm text-slate-500 mt-1">Unggah file <code class="text-indigo-600 font-semibold">.xlsx</code> atau <code class="text-indigo-600 font-semibold">.csv</code> untuk memperbarui database Google Sheets secara otomatis.</p>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-bold mb-2">
+              <span>🔓</span> Akses Guru Terverifikasi
+            </span>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Upload Nilai Mata Pelajaran</h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1">
+              Unggah nilai per mata pelajaran. Data dari guru lain tidak akan tertimpa.
+            </p>
           </div>
-          <button onclick="downloadTemplateExcel()" class="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold shrink-0 transition-all">
-            Unduh Template Excel
+          <button onclick="downloadStandardTemplate()" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-bold shadow-sm shrink-0 flex items-center gap-2 transition-all">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            Unduh Template Resmi
           </button>
         </div>
 
-        <form id="uploadForm" onsubmit="handleExcelUpload(event)" class="space-y-5">
-          <!-- Input Password Admin -->
+        <form id="teacherUploadForm" onsubmit="handleTeacherUpload(event)" class="space-y-5 mt-6">
+          
+          <!-- Pilihan Sesi / Semester Ujian -->
           <div>
-            <label for="adminPassword" class="block text-sm font-semibold text-slate-700 mb-1.5">Password Admin</label>
+            <label for="uploadSesiSelect" class="block text-sm font-bold text-slate-700 mb-1.5">
+              1. Pilih Sesi / Periode Ujian
+            </label>
+            <select 
+              id="uploadSesiSelect" 
+              onchange="toggleCustomSesiInput()"
+              class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
+            >
+              <option value="PTS Ganjil 2025/2026">PTS Ganjil 2025/2026 (Tengah Semester 1)</option>
+              <option value="PAS Ganjil 2025/2026">PAS Ganjil 2025/2026 (Akhir Semester 1)</option>
+              <option value="PTS Genap 2025/2026">PTS Genap 2025/2026 (Tengah Semester 2)</option>
+              <option value="PAT Genap 2025/2026">PAT Genap 2025/2026 (Kenaikan Kelas)</option>
+              <option value="CUSTOM">+ Ketik Nama Sesi / Semester Baru...</option>
+            </select>
             <input 
-              type="password" 
-              id="adminPassword" 
-              placeholder="Masukkan password admin (default: admin123)" 
-              required
-              class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600"
+              type="text" 
+              id="customSesiInput" 
+              placeholder="Contoh: PTS Ganjil Kelas VIII 2026/2027" 
+              class="hidden mt-2.5 w-full px-4 py-3 rounded-xl border border-blue-300 bg-blue-50/40 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-600"
             />
           </div>
 
-          <!-- Input File Excel -->
+          <!-- Upload File Excel Standar -->
           <div>
-            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Pilih File Excel Hasil Ujian</label>
-            <div class="border-2 border-dashed border-slate-300 rounded-xl p-6 text-center hover:border-indigo-500 transition-colors bg-slate-50/50">
+            <label class="block text-sm font-bold text-slate-700 mb-1.5">
+              2. Pilih File Excel (.xlsx / .csv) Sesuai Template
+            </label>
+            <div class="border-2 border-dashed border-slate-300 rounded-2xl p-6 text-center hover:border-blue-500 transition-colors bg-slate-50/60">
               <input 
                 type="file" 
-                id="excelFileInput" 
+                id="teacherExcelInput" 
                 accept=".xlsx, .xls, .csv" 
-                onchange="previewExcelFile(event)"
+                onchange="handleFilePreview(event)"
                 required
-                class="block w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-600 file:text-white hover:file:bg-indigo-700 cursor-pointer"
+                class="block w-full text-sm text-slate-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-blue-600 file:text-white hover:file:bg-blue-700 cursor-pointer"
               />
-              <p class="text-xs text-slate-400 mt-3">Pastikan baris pertama Excel memiliki kolom: <strong>NISN, Nama, Kelas, [Mata Pelajaran...], Rata_Rata, Status</strong></p>
+              <p class="text-xs text-slate-500 mt-3">
+                Wajib menggunakan 5 kolom standar: <code class="bg-slate-200 px-1.5 py-0.5 rounded font-bold text-slate-800">NIS | NAMA | KELAS | MAPEL | NILAI</code>
+              </p>
+              <p class="text-[11px] text-slate-400 mt-1">
+                *Jika ada siswa yang belum mengikuti ujian/susulan, kosongkan saja kolom NILAI-nya.
+              </p>
             </div>
           </div>
 
-          <!-- Preview Data Sebelum Upload -->
-          <div id="excelPreviewBox" class="hidden bg-slate-50 rounded-xl p-4 border border-slate-200">
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-xs font-bold text-slate-700 uppercase">Pratinjau Data Terbaca</span>
-              <span id="excelRowCount" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700">0 Siswa</span>
+          <!-- Pratinjau Data Excel Sebelum Kirim -->
+          <div id="teacherPreviewBox" class="hidden bg-slate-50 rounded-2xl p-4 border border-slate-200">
+            <div class="flex items-center justify-between mb-2.5">
+              <span class="text-xs font-extrabold text-slate-700 uppercase">Pratinjau Data Valid Terbaca</span>
+              <span id="previewBadgeCount" class="text-xs font-bold px-2.5 py-1 rounded-full bg-blue-100 text-blue-700">0 Baris</span>
             </div>
-            <div class="overflow-x-auto max-h-48 text-xs">
-              <table class="w-full text-left border-collapse">
-                <thead id="previewThead" class="bg-slate-200/70 text-slate-700"></thead>
-                <tbody id="previewTbody" class="divide-y divide-slate-200 bg-white"></tbody>
+            <div class="overflow-x-auto max-h-52 rounded-xl border border-slate-200 bg-white">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead class="bg-slate-100 text-slate-700 font-bold">
+                  <tr>
+                    <th class="py-2 px-3">NIS</th>
+                    <th class="py-2 px-3">NAMA</th>
+                    <th class="py-2 px-3">KELAS</th>
+                    <th class="py-2 px-3">MAPEL</th>
+                    <th class="py-2 px-3 text-right">NILAI</th>
+                  </tr>
+                </thead>
+                <tbody id="teacherPreviewBody" class="divide-y divide-slate-100"></tbody>
               </table>
             </div>
           </div>
 
-          <!-- Status Upload -->
-          <div id="uploadStatusAlert" class="hidden p-4 rounded-xl text-sm"></div>
+          <!-- Alert Hasil Upload -->
+          <div id="teacherUploadAlert" class="hidden p-4 rounded-2xl text-sm font-medium"></div>
 
           <button 
             type="submit" 
-            id="btnUpload"
+            id="btnSubmitUpload"
             disabled
-            class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+            class="w-full py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-lg shadow-blue-600/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
           >
-            <span id="btnUploadText">Sinkronkan ke Google Sheets</span>
+            <span id="btnSubmitUploadText">Simpan & Publikasikan Nilai ke Siswa</span>
           </button>
         </form>
       </div>
@@ -286,9 +437,56 @@
 
   </main>
 
+  <!-- ===================================================================== -->
+  <!-- MODAL LOGIN KHUSUS GURU / ADMIN                                       -->
+  <!-- ===================================================================== -->
+  <div id="adminLoginModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-slate-100 animate-[fadeIn_0.2s_ease-out]">
+      <div class="flex items-center justify-between mb-4">
+        <div class="w-11 h-11 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+        </div>
+        <button onclick="closeAdminLoginModal()" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          ✕
+        </button>
+      </div>
+
+      <h3 class="text-xl font-extrabold text-slate-900">Verifikasi Guru / Admin</h3>
+      <p class="text-xs sm:text-sm text-slate-500 mt-1 mb-5">
+        Halaman unggah nilai hanya dapat diakses oleh Bapak/Ibu Guru SMPN 8 Kota Magelang.
+      </p>
+
+      <form onsubmit="handleAdminLogin(event)" class="space-y-4">
+        <div>
+          <label for="modalAdminPass" class="block text-xs font-bold uppercase text-slate-700 mb-1.5">Password Guru</label>
+          <input 
+            type="password" 
+            id="modalAdminPass" 
+            placeholder="Masukkan password guru..." 
+            required
+            class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-600"
+          />
+        </div>
+
+        <div id="modalLoginError" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold"></div>
+
+        <button 
+          type="submit" 
+          id="btnModalLogin"
+          class="w-full py-3 rounded-xl bg-slate-900 hover:bg-blue-700 text-white font-bold text-sm transition-all"
+        >
+          Masuk ke Panel Guru
+        </button>
+      </form>
+    </div>
+  </div>
+
   <!-- Footer -->
-  <footer class="border-t border-slate-200 bg-white py-6 text-center text-xs text-slate-400 no-print">
-    &copy; 2026 Sistem Informasi Pengumuman Hasil Ujian Siswa.
+  <footer class="border-t border-slate-200/80 bg-white/80 py-6 text-center text-xs text-slate-500 no-print">
+    <p class="font-semibold text-slate-700">SMP Negeri 8 Kota Magelang</p>
+    <p class="mt-0.5">Portal Transparansi & Evaluasi Hasil Belajar Siswa</p>
   </footer>
 
   <!-- ===================================================================== -->
@@ -296,225 +494,155 @@
   <!-- ===================================================================== -->
   <script>
     /**
-     * KONFIGURASI PENTING:
-     * Ganti string kosong di bawah ini dengan URL Web App dari Google Apps Script Anda.
-     * Contoh: "https://script.google.com/macros/s/AKfycbx.../exec"
+     * =========================================================================
+     * KONFIGURASI URL GOOGLE APPS SCRIPT
+     * Tempelkan URL Web App dari Google Apps Script Anda di dalam tanda kutip:
+     * =========================================================================
      */
     const API_URL = "https://script.google.com/macros/s/AKfycbzjhWxJASnV2MJBlOIzOPSFbTox8ojNFr0zCpmhV-imK3cUosm-tUm1BorqdsZsWABx/exec"; 
 
-    // Data dummy untuk simulasi langsung jika API_URL belum diisi
-    const MOCK_DATABASE = [
-      {
-        NISN: "1234567890",
-        Nama: "Alya Putri Ramadhani",
-        Kelas: "XII IPA 1",
-        Matematika: 92,
-        Bahasa_Indonesia: 88,
-        Bahasa_Inggris: 90,
-        IPA: 94,
-        Rata_Rata: 91.0,
-        Status: "LULUS"
-      },
-      {
-        NISN: "0987654321",
-        Nama: "Budi Santoso",
-        Kelas: "XII IPS 2",
-        Matematika: 58,
-        Bahasa_Indonesia: 65,
-        Bahasa_Inggris: 60,
-        IPA: 55,
-        Rata_Rata: 59.5,
-        Status: "TIDAK LULUS"
-      }
+    // State Aplikasi
+    let authenticatedAdminPass = "";
+    let validUploadRows = [];
+    let currentStudentData = null; // { profile, recordsBySession, sessionOrder }
+    let chartInstance = null;
+
+    // Data Simulasi Lengkap (Multi-Semester & Multi-Mapel) jika API_URL belum diisi
+    const MOCK_RECORDS = [
+      // Semester 1 (PTS)
+      { sesi: "PTS Ganjil 2025/2026", nis: "10001", nama: "AHMAD MUZAKI", kelas: "VII A", mapel: "PAI", nilai: 70 },
+      { sesi: "PTS Ganjil 2025/2026", nis: "10001", nama: "AHMAD MUZAKI", kelas: "VII A", mapel: "Matematika", nilai: 65 },
+      { sesi: "PTS Ganjil 2025/2026", nis: "10001", nama: "AHMAD MUZAKI", kelas: "VII A", mapel: "Bahasa Indonesia", nilai: 74 },
+      { sesi: "PTS Ganjil 2025/2026", nis: "10001", nama: "AHMAD MUZAKI", kelas: "VII A", mapel: "IPA", nilai: 68 },
+      // Semester 1 (PAS)
+      { sesi: "PAS Ganjil 2025/2026", nis: "10001", nama: "AHMAD MUZAKI", kelas: "VII A", mapel: "PAI", nilai: 78 },
+      { sesi: "PAS Ganjil 2025/2026", nis: "10001", nama: "AHMAD MUZAKI", kelas: "VII A", mapel: "Matematika", nilai: 75 },
+      { sesi: "PAS Ganjil 2025/2026", nis: "10001", nama: "AHMAD MUZAKI", kelas: "VII A", mapel: "Bahasa Indonesia", nilai: 82 },
+      { sesi: "PAS Ganjil 2025/2026", nis: "10001", nama: "AHMAD MUZAKI", kelas: "VII A", mapel: "IPA", nilai: 77 },
+      // Semester 2 (PTS)
+      { sesi: "PTS Genap 2025/2026", nis: "10001", nama: "AHMAD MUZAKI", kelas: "VII A", mapel: "PAI", nilai: 85 },
+      { sesi: "PTS Genap 2025/2026", nis: "10001", nama: "AHMAD MUZAKI", kelas: "VII A", mapel: "Matematika", nilai: 84 },
+      { sesi: "PTS Genap 2025/2026", nis: "10001", nama: "AHMAD MUZAKI", kelas: "VII A", mapel: "Bahasa Indonesia", nilai: 88 },
+      { sesi: "PTS Genap 2025/2026", nis: "10001", nama: "AHMAD MUZAKI", kelas: "VII A", mapel: "IPA", nilai: 86 },
+      // Contoh siswa nilai tinggi
+      { sesi: "PTS Ganjil 2025/2026", nis: "10005", nama: "NOVERINA S TEMAT", kelas: "VII A", mapel: "PAI", nilai: 96 },
+      { sesi: "PTS Ganjil 2025/2026", nis: "10005", nama: "NOVERINA S TEMAT", kelas: "VII A", mapel: "Matematika", nilai: 92 }
     ];
 
-    let parsedExcelData = [];
-
-    // Tampilkan banner peringatan jika API_URL masih kosong
     window.addEventListener("DOMContentLoaded", () => {
       if (!API_URL || API_URL.trim() === "") {
-        document.getElementById("apiWarningBanner").classList.remove("hidden");
+        document.getElementById("demoBanner").classList.remove("hidden");
       }
     });
 
     /**
-     * Berpindah antara tab Cek Hasil Siswa dan Upload Excel Admin
+     * =========================================================================
+     * 1. SISTEM LOGIN & PROTEKSI HALAMAN GURU / ADMIN
+     * =========================================================================
      */
-    function switchTab(tab) {
-      const viewSiswa = document.getElementById("viewSiswa");
-      const viewAdmin = document.getElementById("viewAdmin");
-      const tabSiswa = document.getElementById("tabSiswa");
-      const tabAdmin = document.getElementById("tabAdmin");
-
-      if (tab === "siswa") {
-        viewSiswa.classList.remove("hidden");
-        viewAdmin.classList.add("hidden");
-        tabSiswa.className = "px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-indigo-600 shadow-sm transition-all";
-        tabAdmin.className = "px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition-all";
-      } else {
-        viewSiswa.classList.add("hidden");
-        viewAdmin.classList.remove("hidden");
-        tabAdmin.className = "px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-indigo-600 shadow-sm transition-all";
-        tabSiswa.className = "px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition-all";
+    function openAdminLoginModal() {
+      if (authenticatedAdminPass) {
+        switchToAdmin();
+        return;
       }
+      document.getElementById("modalAdminPass").value = "";
+      document.getElementById("modalLoginError").classList.add("hidden");
+      document.getElementById("adminLoginModal").classList.remove("hidden");
+      setTimeout(() => document.getElementById("modalAdminPass").focus(), 100);
     }
 
-    /**
-     * Proses Pencarian NISN Siswa
-     */
-    async function handleSearch(event) {
-      event.preventDefault();
-      const nisn = document.getElementById("nisnInput").value.trim();
-      if (!nisn) return;
+    function closeAdminLoginModal() {
+      document.getElementById("adminLoginModal").classList.add("hidden");
+    }
 
-      setLoadingState(true);
-      hideError();
-      document.getElementById("resultCard").classList.add("hidden");
+    async function handleAdminLogin(e) {
+      e.preventDefault();
+      const pass = document.getElementById("modalAdminPass").value.trim();
+      const btn = document.getElementById("btnModalLogin");
+      const errBox = document.getElementById("modalLoginError");
+
+      btn.disabled = true;
+      btn.textContent = "Memverifikasi...";
+      errBox.classList.add("hidden");
 
       try {
-        let result;
-
-        // Jika API_URL belum dikonfigurasi, gunakan data dummy lokal untuk demo
         if (!API_URL || API_URL.trim() === "") {
-          await new Promise(resolve => setTimeout(resolve, 600)); // Simulasi jeda jaringan
-          const found = MOCK_DATABASE.find(s => s.NISN === nisn);
-          if (found) {
-            result = { status: "success", data: found };
+          if (pass === "smpn8mgl") {
+            authenticatedAdminPass = pass;
+            closeAdminLoginModal();
+            switchToAdmin();
           } else {
-            result = { status: "not_found", message: `NISN ${nisn} tidak ditemukan di data demo. Coba gunakan 1234567890 atau 0987654321.` };
+            throw new Error("Password demo salah! Gunakan: smpn8mgl");
           }
         } else {
-          // Fetch ke Google Apps Script Web App
-          const response = await fetch(`${API_URL}?nisn=${encodeURIComponent(nisn)}`);
-          if (!response.ok) throw new Error("Gagal terhubung ke server Google.");
-          result = await response.json();
+          const res = await fetch(`${API_URL}?action=verifyAdmin&password=${encodeURIComponent(pass)}`);
+          const json = await res.json();
+          if (json.status === "success") {
+            authenticatedAdminPass = pass;
+            closeAdminLoginModal();
+            switchToAdmin();
+          } else {
+            throw new Error(json.message || "Password salah!");
+          }
         }
-
-        if (result.status === "success" && result.data) {
-          renderStudentCard(result.data);
-        } else {
-          showError(result.message || "Data siswa tidak ditemukan.");
-        }
-
-      } catch (error) {
-        showError("Terjadi kesalahan koneksi: " + error.message);
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.classList.remove("hidden");
       } finally {
-        setLoadingState(false);
+        btn.disabled = false;
+        btn.textContent = "Masuk ke Panel Guru";
       }
     }
 
-    /**
-     * Menampilkan data siswa dan rincian nilai ke dalam kartu hasil
-     */
-    function renderStudentCard(data) {
-      // Ambil kolom identitas utama (case-insensitive)
-      const getField = (keyName) => {
-        const foundKey = Object.keys(data).find(k => k.toLowerCase() === keyName.toLowerCase());
-        return foundKey ? data[foundKey] : "-";
-      };
-
-      const nama = getField("Nama");
-      const nisn = getField("NISN");
-      const kelas = getField("Kelas");
-      const statusRaw = String(getField("Status")).toUpperCase();
-      const rataRata = getField("Rata_Rata");
-
-      document.getElementById("resNama").textContent = nama;
-      document.getElementById("resNisn").textContent = nisn;
-      document.getElementById("resKelas").textContent = kelas;
-      document.getElementById("resStatus").textContent = statusRaw;
-
-      // Atur warna banner berdasarkan status kelulusan
-      const statusBanner = document.getElementById("statusBanner");
-      const statusBadgeIcon = document.getElementById("statusBadgeIcon");
-      const isLulus = statusRaw.includes("LULUS") && !statusRaw.includes("TIDAK");
-
-      if (isLulus) {
-        statusBanner.className = "px-6 py-6 sm:px-8 bg-emerald-600 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4";
-        statusBadgeIcon.innerHTML = `<svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" /></svg>`;
-      } else {
-        statusBanner.className = "px-6 py-6 sm:px-8 bg-rose-600 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4";
-        statusBadgeIcon.innerHTML = `<svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12" /></svg>`;
-      }
-
-      // Render tabel nilai mata pelajaran secara dinamis (semua kolom selain identitas & status)
-      const excludedKeys = ["nisn", "nama", "kelas", "status", "rata_rata", "rata-rata"];
-      const tbody = document.getElementById("gradesTableBody");
-      tbody.innerHTML = "";
-
-      Object.keys(data).forEach(key => {
-        if (!excludedKeys.includes(key.toLowerCase())) {
-          // Ubah underscore menjadi spasi agar rapi (contoh: Bahasa_Indonesia -> Bahasa Indonesia)
-          const mapelLabel = key.replace(/_/g, " ");
-          const nilaiVal = data[key];
-
-          const tr = document.createElement("tr");
-          tr.className = "hover:bg-slate-50/80 transition-colors";
-          tr.innerHTML = `
-            <td class="py-3 px-4 font-medium text-slate-700">${mapelLabel}</td>
-            <td class="py-3 px-4 text-right font-bold text-slate-900">${nilaiVal}</td>
-          `;
-          tbody.appendChild(tr);
-        }
-      });
-
-      // Render baris Rata-Rata di footer tabel
-      const tfoot = document.getElementById("gradesTableFooter");
-      if (rataRata !== "-") {
-        tfoot.innerHTML = `
-          <tr>
-            <td class="py-3.5 px-4">Nilai Rata-Rata</td>
-            <td class="py-3.5 px-4 text-right text-indigo-600 text-base">${rataRata}</td>
-          </tr>
-        `;
-      } else {
-        tfoot.innerHTML = "";
-      }
-
-      document.getElementById("resultCard").classList.remove("hidden");
+    function switchToAdmin() {
+      document.getElementById("viewSiswa").classList.add("hidden");
+      document.getElementById("viewAdmin").classList.remove("hidden");
+      document.getElementById("btnNavSiswa").classList.remove("hidden");
+      document.getElementById("btnNavGuru").classList.add("hidden");
     }
 
-    function resetSearch() {
-      document.getElementById("nisnInput").value = "";
-      document.getElementById("resultCard").classList.add("hidden");
-      hideError();
-      document.getElementById("nisnInput").focus();
-    }
-
-    function setLoadingState(isLoading) {
-      const btn = document.getElementById("btnSearch");
-      const icon = document.getElementById("searchIcon");
-      const spinner = document.getElementById("loadingSpinner");
-      const text = document.getElementById("btnSearchText");
-
-      btn.disabled = isLoading;
-      if (isLoading) {
-        icon.classList.add("hidden");
-        spinner.classList.remove("hidden");
-        text.textContent = "Mencari...";
-      } else {
-        icon.classList.remove("hidden");
-        spinner.classList.add("hidden");
-        text.textContent = "Lihat Hasil";
-      }
-    }
-
-    function showError(msg) {
-      const alertBox = document.getElementById("errorAlert");
-      document.getElementById("errorMessage").textContent = msg;
-      alertBox.classList.remove("hidden");
-    }
-
-    function hideError() {
-      document.getElementById("errorAlert").classList.add("hidden");
+    function switchToSiswa() {
+      document.getElementById("viewAdmin").classList.add("hidden");
+      document.getElementById("viewSiswa").classList.remove("hidden");
+      document.getElementById("btnNavSiswa").classList.add("hidden");
+      document.getElementById("btnNavGuru").classList.remove("hidden");
     }
 
     /**
      * =========================================================================
-     * FITUR ADMIN: PARSING EXCEL DI BROWSER & UPLOAD KE GOOGLE APPS SCRIPT
+     * 2. TEMPLATE EXCEL RESMI & UPLOAD MULTI-GURU PER SESI
      * =========================================================================
      */
-    function previewExcelFile(event) {
+    function downloadStandardTemplate() {
+      const templateRows = [
+        { NIS: "10001", NAMA: "AHMAD MUZAKI", KELAS: "VII A", MAPEL: "PAI", NILAI: 85 },
+        { NIS: "10002", NAMA: "ARIFIN MUSTOFA", KELAS: "VII A", MAPEL: "PAI", NILAI: 78 },
+        { NIS: "10003", NAMA: "CHELSEA ANDROMEDA", KELAS: "VII A", MAPEL: "PAI", NILAI: 90 },
+        { NIS: "10004", NAMA: "GABRIEL SYAKIF", KELAS: "VII A", MAPEL: "PAI", NILAI: "" }
+      ];
+
+      const ws = XLSX.utils.json_to_sheet(templateRows);
+      // Atur lebar kolom agar rapi saat dibuka guru
+      ws["!cols"] = [{ wch: 12 }, { wch: 28 }, { wch: 12 }, { wch: 22 }, { wch: 10 }];
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "TemplateNilai");
+      XLSX.writeFile(wb, "Template_Upload_Nilai_SMPN8_Magelang.xlsx");
+    }
+
+    function toggleCustomSesiInput() {
+      const val = document.getElementById("uploadSesiSelect").value;
+      const customInput = document.getElementById("customSesiInput");
+      if (val === "CUSTOM") {
+        customInput.classList.remove("hidden");
+        customInput.required = true;
+        customInput.focus();
+      } else {
+        customInput.classList.add("hidden");
+        customInput.required = false;
+      }
+    }
+
+    function handleFilePreview(event) {
       const file = event.target.files[0];
       if (!file) return;
 
@@ -523,140 +651,447 @@
         try {
           const data = new Uint8Array(e.target.result);
           const workbook = XLSX.read(data, { type: "array" });
-          const firstSheetName = workbook.SheetNames[0];
-          const worksheet = workbook.Sheets[firstSheetName];
+          const sheet = workbook.Sheets[workbook.SheetNames[0]];
+          const rawRows = XLSX.utils.sheet_to_json(sheet, { defval: "" });
 
-          // Konversi sheet menjadi array of JSON objects
-          const jsonRows = XLSX.utils.sheet_to_json(worksheet, { defval: "" });
-
-          if (jsonRows.length === 0) {
-            alertUploadStatus("error", "File Excel kosong atau tidak memiliki data baris.");
+          if (rawRows.length === 0) {
+            showUploadAlert("error", "File Excel kosong.");
             return;
           }
 
-          parsedExcelData = jsonRows;
-          renderExcelPreview(jsonRows);
-          document.getElementById("btnUpload").disabled = false;
-          document.getElementById("uploadStatusAlert").classList.add("hidden");
+          // Validasi kolom standar: NIS, NAMA, KELAS, MAPEL, NILAI
+          const firstRowKeys = Object.keys(rawRows[0]).map(k => k.trim().toUpperCase());
+          const requiredCols = ["NIS", "NAMA", "KELAS", "MAPEL", "NILAI"];
+          const missingCols = requiredCols.filter(col => !firstRowKeys.includes(col));
+
+          if (missingCols.length > 0) {
+            showUploadAlert("error", `Format Excel tidak sesuai template! Kolom yang kurang: ${missingCols.join(", ")}. Silakan klik "Unduh Template Resmi".`);
+            document.getElementById("btnSubmitUpload").disabled = true;
+            document.getElementById("teacherPreviewBox").classList.add("hidden");
+            return;
+          }
+
+          // Filter hanya baris yang nilai-nya sudah diisi oleh guru (angka valid)
+          validUploadRows = [];
+          rawRows.forEach(r => {
+            const getCol = (name) => {
+              const key = Object.keys(r).find(k => k.trim().toUpperCase() === name);
+              return key ? r[key] : "";
+            };
+            const nis = String(getCol("NIS")).trim();
+            const nama = String(getCol("NAMA")).trim();
+            const kelas = String(getCol("KELAS")).trim();
+            const mapel = String(getCol("MAPEL")).trim();
+            const nilai = getCol("NILAI");
+
+            if (nis && mapel && nilai !== "" && !isNaN(Number(nilai))) {
+              validUploadRows.push({
+                NIS: nis,
+                NAMA: nama,
+                KELAS: kelas,
+                MAPEL: mapel,
+                NILAI: Number(nilai)
+              });
+            }
+          });
+
+          if (validUploadRows.length === 0) {
+            showUploadAlert("error", "Tidak ditemukan baris nilai yang valid (pastikan kolom NILAI berisi angka).");
+            return;
+          }
+
+          // Render pratinjau
+          document.getElementById("previewBadgeCount").textContent = `${validUploadRows.length} Nilai Siap Upload`;
+          const tbody = document.getElementById("teacherPreviewBody");
+          tbody.innerHTML = validUploadRows.slice(0, 6).map(row => `
+            <tr>
+              <td class="py-2 px-3 font-mono">${row.NIS}</td>
+              <td class="py-2 px-3 font-semibold">${row.NAMA}</td>
+              <td class="py-2 px-3">${row.KELAS}</td>
+              <td class="py-2 px-3 text-blue-700 font-semibold">${row.MAPEL}</td>
+              <td class="py-2 px-3 text-right font-bold">${row.NILAI}</td>
+            </tr>
+          `).join("");
+
+          document.getElementById("teacherPreviewBox").classList.remove("hidden");
+          document.getElementById("teacherUploadAlert").classList.add("hidden");
+          document.getElementById("btnSubmitUpload").disabled = false;
 
         } catch (err) {
-          alertUploadStatus("error", "Gagal membaca file Excel: " + err.message);
+          showUploadAlert("error", "Gagal membaca file Excel: " + err.message);
         }
       };
       reader.readAsArrayBuffer(file);
     }
 
-    function renderExcelPreview(rows) {
-      const previewBox = document.getElementById("excelPreviewBox");
-      const thead = document.getElementById("previewThead");
-      const tbody = document.getElementById("previewTbody");
-      const rowCount = document.getElementById("excelRowCount");
+    async function handleTeacherUpload(e) {
+      e.preventDefault();
+      if (validUploadRows.length === 0) return;
 
-      rowCount.textContent = `${rows.length} Siswa`;
-      const headers = Object.keys(rows[0]);
+      const selectVal = document.getElementById("uploadSesiSelect").value;
+      const sesi = selectVal === "CUSTOM"
+        ? document.getElementById("customSesiInput").value.trim()
+        : selectVal;
 
-      thead.innerHTML = `<tr>${headers.map(h => `<th class="py-2 px-3 border-b border-slate-200">${h}</th>`).join("")}</tr>`;
-      
-      // Tampilkan maksimal 5 baris pertama sebagai pratinjau
-      const sampleRows = rows.slice(0, 5);
-      tbody.innerHTML = sampleRows.map(row => {
-        return `<tr>${headers.map(h => `<td class="py-1.5 px-3 whitespace-nowrap">${row[h]}</td>`).join("")}</tr>`;
-      }).join("");
-
-      previewBox.classList.remove("hidden");
-    }
-
-    async function handleExcelUpload(event) {
-      event.preventDefault();
-      if (parsedExcelData.length === 0) return;
-
-      const password = document.getElementById("adminPassword").value;
-      const btnUpload = document.getElementById("btnUpload");
-      const btnUploadText = document.getElementById("btnUploadText");
-
-      if (!API_URL || API_URL.trim() === "") {
-        alertUploadStatus("error", "API_URL belum diisi! Masukkan URL Google Apps Script di dalam kode index.html terlebih dahulu.");
+      if (!sesi) {
+        showUploadAlert("error", "Harap isi nama sesi/semester ujian.");
         return;
       }
 
-      btnUpload.disabled = true;
-      btnUploadText.textContent = "Mengunggah ke Google Sheets...";
+      if (!API_URL || API_URL.trim() === "") {
+        showUploadAlert("error", "URL Google Apps Script (API_URL) belum diisi di kode index.html!");
+        return;
+      }
+
+      const btn = document.getElementById("btnSubmitUpload");
+      const btnText = document.getElementById("btnSubmitUploadText");
+      btn.disabled = true;
+      btnText.textContent = "Menyinkronkan ke Database Sekolah...";
 
       try {
-        // Mengirim POST menggunakan text/plain agar terhindar dari blokir CORS preflight Apps Script
         const response = await fetch(API_URL, {
           method: "POST",
-          headers: {
-            "Content-Type": "text/plain;charset=utf-8"
-          },
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify({
-            password: password,
-            data: parsedExcelData
+            password: authenticatedAdminPass,
+            sesi: sesi,
+            data: validUploadRows
           })
         });
 
         const result = await response.json();
-
         if (result.status === "success") {
-          alertUploadStatus("success", result.message);
-          document.getElementById("uploadForm").reset();
-          document.getElementById("excelPreviewBox").classList.add("hidden");
-          parsedExcelData = [];
+          showUploadAlert("success", "✅ " + result.message);
+          document.getElementById("teacherExcelInput").value = "";
+          document.getElementById("teacherPreviewBox").classList.add("hidden");
+          validUploadRows = [];
         } else {
-          alertUploadStatus("error", result.message || "Gagal mengunggah data.");
+          showUploadAlert("error", "❌ " + (result.message || "Gagal mengunggah data."));
         }
-      } catch (error) {
-        alertUploadStatus("error", "Kesalahan jaringan saat mengunggah: " + error.message);
+      } catch (err) {
+        showUploadAlert("error", "❌ Gagal terhubung ke Google Apps Script: " + err.message + ". Pastikan Apps Script sudah di-deploy sebagai Web App dengan akses 'Siapa saja (Anyone)'.");
       } finally {
-        btnUpload.disabled = false;
-        btnUploadText.textContent = "Sinkronkan ke Google Sheets";
+        btn.disabled = false;
+        btnText.textContent = "Simpan & Publikasikan Nilai ke Siswa";
       }
     }
 
-    function alertUploadStatus(type, message) {
-      const box = document.getElementById("uploadStatusAlert");
+    function showUploadAlert(type, msg) {
+      const box = document.getElementById("teacherUploadAlert");
       box.classList.remove("hidden");
-      if (type === "success") {
-        box.className = "p-4 rounded-xl text-sm bg-emerald-50 border border-emerald-200 text-emerald-800 font-medium";
-      } else {
-        box.className = "p-4 rounded-xl text-sm bg-rose-50 border border-rose-200 text-rose-800 font-medium";
-      }
-      box.textContent = message;
+      box.className = type === "success"
+        ? "p-4 rounded-2xl text-sm font-semibold bg-emerald-50 border border-emerald-200 text-emerald-800"
+        : "p-4 rounded-2xl text-sm font-semibold bg-rose-50 border border-rose-200 text-rose-800";
+      box.textContent = msg;
     }
 
     /**
-     * Membuat & mengunduh template file Excel contoh bagi admin
+     * =========================================================================
+     * 3. PENCARIAN SISWA, KATA MOTIVASI, & GRAFIK PERKEMBANGAN ANTAR SEMESTER
+     * =========================================================================
      */
-    function downloadTemplateExcel() {
-      const templateData = [
-        {
-          NISN: "1234567890",
-          Nama: "Alya Putri Ramadhani",
-          Kelas: "XII IPA 1",
-          Matematika: 92,
-          Bahasa_Indonesia: 88,
-          Bahasa_Inggris: 90,
-          IPA: 94,
-          Rata_Rata: 91.0,
-          Status: "LULUS"
-        },
-        {
-          NISN: "0987654321",
-          Nama: "Budi Santoso",
-          Kelas: "XII IPS 2",
-          Matematika: 58,
-          Bahasa_Indonesia: 65,
-          Bahasa_Inggris: 60,
-          IPA: 55,
-          Rata_Rata: 59.5,
-          Status: "TIDAK LULUS"
-        }
-      ];
+    async function handleStudentSearch(e) {
+      e.preventDefault();
+      const nis = document.getElementById("inputNis").value.trim();
+      const nama = document.getElementById("inputNama").value.trim();
+      if (!nis || !nama) return;
 
-      const worksheet = XLSX.utils.json_to_sheet(templateData);
-      const workbook = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(workbook, worksheet, "DataSiswa");
-      XLSX.writeFile(workbook, "Template_Nilai_Ujian_Siswa.xlsx");
+      setSearchLoading(true);
+      document.getElementById("studentErrorBox").classList.add("hidden");
+      document.getElementById("studentResultSection").classList.add("hidden");
+
+      try {
+        let profile = null;
+        let records = [];
+
+        if (!API_URL || API_URL.trim() === "") {
+          await new Promise(r => setTimeout(r, 500));
+          const found = MOCK_RECORDS.filter(r =>
+            r.nis === nis && r.nama.toLowerCase().includes(nama.toLowerCase())
+          );
+          if (found.length === 0) {
+            throw new Error(`Siswa dengan NIS "${nis}" dan Nama "${nama}" tidak ditemukan di data demo.`);
+          }
+          profile = { nis: found[0].nis, nama: found[0].nama, kelas: found[0].kelas };
+          records = found;
+        } else {
+          const url = `${API_URL}?nis=${encodeURIComponent(nis)}&nama=${encodeURIComponent(nama)}`;
+          const response = await fetch(url);
+          if (!response.ok) throw new Error("Server Google tidak merespons.");
+          const json = await response.json();
+
+          if (json.status !== "success") {
+            throw new Error(json.message || "Data nilai belum tersedia.");
+          }
+          profile = json.profile;
+          records = json.records;
+        }
+
+        // Kelompokkan nilai berdasarkan Sesi / Semester
+        const recordsBySession = {};
+        const sessionOrder = [];
+
+        records.forEach(item => {
+          if (!recordsBySession[item.sesi]) {
+            recordsBySession[item.sesi] = [];
+            sessionOrder.push(item.sesi);
+          }
+          // Hindari duplikasi mapel dalam sesi yang sama
+          const existingIdx = recordsBySession[item.sesi].findIndex(m => m.mapel.toLowerCase() === item.mapel.toLowerCase());
+          if (existingIdx !== -1) {
+            recordsBySession[item.sesi][existingIdx] = item;
+          } else {
+            recordsBySession[item.sesi].push(item);
+          }
+        });
+
+        currentStudentData = { profile, recordsBySession, sessionOrder };
+        renderStudentReport();
+
+      } catch (err) {
+        const errBox = document.getElementById("studentErrorBox");
+        document.getElementById("studentErrorMsg").textContent = err.message;
+        errBox.classList.remove("hidden");
+      } finally {
+        setSearchLoading(false);
+      }
+    }
+
+    function renderStudentReport() {
+      const { profile, recordsBySession, sessionOrder } = currentStudentData;
+
+      document.getElementById("dispNama").textContent = profile.nama;
+      document.getElementById("dispNis").textContent = profile.nis;
+      document.getElementById("dispKelas").textContent = profile.kelas;
+
+      // Isi dropdown pemilih sesi / semester (pilih sesi terbaru sebagai default)
+      const selector = document.getElementById("sessionSelector");
+      selector.innerHTML = sessionOrder.map(sesi => `<option value="${sesi}">${sesi}</option>`).join("");
+      selector.value = sessionOrder[sessionOrder.length - 1];
+
+      // Render tabel sesi aktif & motivasi
+      handleSessionChange();
+
+      // Render grafik perkembangan lintas sesi
+      renderProgressChart();
+
+      document.getElementById("studentResultSection").classList.remove("hidden");
+      document.getElementById("studentResultSection").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function handleSessionChange() {
+      const { recordsBySession } = currentStudentData;
+      const selectedSession = document.getElementById("sessionSelector").value;
+      const list = recordsBySession[selectedSession] || [];
+
+      document.getElementById("badgeActiveSession").textContent = selectedSession;
+      if (list.length > 0 && list[0].kelas) {
+        document.getElementById("dispKelas").textContent = list[0].kelas;
+      }
+
+      // Hitung rata-rata sesi ini
+      const total = list.reduce((acc, cur) => acc + Number(cur.nilai), 0);
+      const avg = list.length > 0 ? (total / list.length) : 0;
+      const avgFormatted = avg.toFixed(1);
+
+      document.getElementById("countMapel").textContent = list.length;
+      document.getElementById("avgSessionScore").textContent = avgFormatted;
+
+      // Render baris tabel mata pelajaran
+      const tbody = document.getElementById("subjectTableBody");
+      tbody.innerHTML = list.map((item, idx) => {
+        const predikat = getPredikat(item.nilai);
+        return `
+          <tr class="hover:bg-slate-50/80 transition-colors">
+            <td class="py-3.5 px-4 text-center text-slate-400 font-semibold">${idx + 1}</td>
+            <td class="py-3.5 px-4 font-bold text-slate-800">${item.mapel}</td>
+            <td class="py-3.5 px-4 text-center">
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold ${predikat.badgeClass}">
+                ${predikat.huruf}
+              </span>
+            </td>
+            <td class="py-3.5 px-4 text-right font-extrabold text-slate-900 text-base">${item.nilai}</td>
+          </tr>
+        `;
+      }).join("");
+
+      // Update Kartu Motivasi Dinamis
+      updateMotivationCard(avg);
+    }
+
+    function getPredikat(nilai) {
+      if (nilai >= 90) return { huruf: "A (Sangat Baik)", badgeClass: "bg-emerald-100 text-emerald-700" };
+      if (nilai >= 80) return { huruf: "B (Baik)", badgeClass: "bg-blue-100 text-blue-700" };
+      if (nilai >= 70) return { huruf: "C (Cukup)", badgeClass: "bg-amber-100 text-amber-700" };
+      return { huruf: "D (Perlu Bimbingan)", badgeClass: "bg-rose-100 text-rose-700" };
+    }
+
+    /**
+     * Kata-Kata Motivasi Berbeda Berdasarkan Kategori Rata-Rata Nilai Siswa
+     */
+    function updateMotivationCard(avg) {
+      const card = document.getElementById("motivationCard");
+      const emoji = document.getElementById("motivationEmoji");
+      const title = document.getElementById("motivationTitle");
+      const badge = document.getElementById("motivationBadge");
+      const text = document.getElementById("motivationText");
+
+      badge.textContent = `Rata-Rata: ${avg.toFixed(1)}`;
+
+      if (avg < 50) {
+        card.className = "rounded-2xl p-5 border border-rose-200 bg-rose-50/80 text-rose-900 flex flex-col sm:flex-row items-start sm:items-center gap-4";
+        emoji.className = "w-12 h-12 rounded-2xl bg-rose-500 text-white flex items-center justify-center text-2xl shrink-0 shadow-sm";
+        emoji.textContent = "🌱";
+        title.textContent = "Jangan Menyerah, Ini Baru Awal Kebangkitanmu!";
+        badge.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-200 text-rose-800";
+        text.textContent = "Nilai hari ini bukan penentu masa depanmu, melainkan cermin untuk memperbaiki cara belajar. Jangan malu bertanya kepada Bapak/Ibu Guru SMPN 8 Kota Magelang, atur ulang jadwal belajarmu, dan buktikan di ujian berikutnya kamu pasti bisa melompat lebih tinggi!";
+      } else if (avg < 70) {
+        card.className = "rounded-2xl p-5 border border-amber-200 bg-amber-50/80 text-amber-950 flex flex-col sm:flex-row items-start sm:items-center gap-4";
+        emoji.className = "w-12 h-12 rounded-2xl bg-amber-500 text-white flex items-center justify-center text-2xl shrink-0 shadow-sm";
+        emoji.textContent = "🔥";
+        title.textContent = "Sedikit Lagi Menuju Puncak, Ayo Tingkatkan Fokus!";
+        badge.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-200 text-amber-900";
+        text.textContent = "Kamu sudah punya modal usaha yang baik, namun potensimu sebenarnya jauh lebih besar dari angka ini! Evaluasi mata pelajaran yang masih di bawah KKM, kurangi waktu bermain gawai saat belajar, dan kejar target nilai lebih tinggi di semester depan.";
+      } else if (avg < 80) {
+        card.className = "rounded-2xl p-5 border border-sky-200 bg-sky-50/80 text-sky-950 flex flex-col sm:flex-row items-start sm:items-center gap-4";
+        emoji.className = "w-12 h-12 rounded-2xl bg-sky-500 text-white flex items-center justify-center text-2xl shrink-0 shadow-sm";
+        emoji.textContent = "🚀";
+        title.textContent = "Capaian yang Baik! Terus Melaju Lebih Konsisten!";
+        badge.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-sky-200 text-sky-900";
+        text.textContent = "Kerja kerasmu membuahkan hasil yang positif! Kamu berada di jalur yang tepat. Pertahankan kedisiplinanmu di kelas dan asah terus rasa ingin tahumu agar bisa menembus peringkat terbaik di SMPN 8 Kota Magelang.";
+      } else if (avg < 90) {
+        card.className = "rounded-2xl p-5 border border-blue-200 bg-blue-50/80 text-blue-950 flex flex-col sm:flex-row items-start sm:items-center gap-4";
+        emoji.className = "w-12 h-12 rounded-2xl bg-blue-600 text-white flex items-center justify-center text-2xl shrink-0 shadow-sm";
+        emoji.textContent = "⭐";
+        title.textContent = "Prestasi Membanggakan! Pertahankan Semangat Juara!";
+        badge.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-200 text-blue-900";
+        text.textContent = "Luar biasa! Hasil ini menunjukkan kesungguhanmu dalam belajar dan menghormati ilmu. Teruslah rendah hati, bantu teman-teman yang kesulitan belajar, dan bersiaplah meraih prestasi yang lebih gemilang lagi!";
+      } else {
+        card.className = "rounded-2xl p-5 border border-emerald-200 bg-emerald-50/90 text-emerald-950 flex flex-col sm:flex-row items-start sm:items-center gap-4";
+        emoji.className = "w-12 h-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center text-2xl shrink-0 shadow-sm";
+        emoji.textContent = "🏆";
+        title.textContent = "Sangat Istimewa! Inspirasi Bagi Siswa SMPN 8 Kota Magelang!";
+        badge.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-200 text-emerald-900";
+        text.textContent = "Selamat atas capaian yang luar biasa gemilang! Dedikasi dan konsistensimu patut menjadi teladan. Jadikan prestasi ini sebagai pijakan untuk terus berinovasi, menjaga akhlak mulia, dan mengharumkan nama sekolah serta orang tua.";
+      }
+    }
+
+    /**
+     * Diagram Garis Perkembangan Rata-Rata Nilai Antar Semester (Chart.js)
+     */
+    function renderProgressChart() {
+      const { recordsBySession, sessionOrder } = currentStudentData;
+
+      const labels = sessionOrder;
+      const averages = sessionOrder.map(sesi => {
+        const list = recordsBySession[sesi];
+        const sum = list.reduce((a, b) => a + Number(b.nilai), 0);
+        return list.length > 0 ? Number((sum / list.length).toFixed(2)) : 0;
+      });
+
+      const ctx = document.getElementById("progressChart").getContext("2d");
+      if (chartInstance) {
+        chartInstance.destroy();
+      }
+
+      chartInstance = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels: labels,
+          datasets: [{
+            label: "Rata-Rata Nilai Ujian",
+            data: averages,
+            borderColor: "#2563eb",
+            backgroundColor: "rgba(37, 99, 235, 0.12)",
+            borderWidth: 3,
+            pointBackgroundColor: "#f59e0b",
+            pointBorderColor: "#ffffff",
+            pointBorderWidth: 2,
+            pointRadius: 6,
+            pointHoverRadius: 8,
+            fill: true,
+            tension: 0.3
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: "#0f172a",
+              padding: 12,
+              titleFont: { family: "Plus Jakarta Sans", size: 12 },
+              bodyFont: { family: "Plus Jakarta Sans", size: 14, weight: "bold" }
+            }
+          },
+          scales: {
+            y: {
+              min: 0,
+              max: 100,
+              grid: { color: "#e2e8f0" },
+              ticks: { font: { family: "Plus Jakarta Sans", size: 11 } }
+            },
+            x: {
+              grid: { display: false },
+              ticks: { font: { family: "Plus Jakarta Sans", size: 11, weight: "600" } }
+            }
+          }
+        }
+      });
+    }
+
+    /**
+     * Unduh Rekap Nilai Seluruh Semester dalam Format Excel (.xlsx)
+     */
+    function downloadStudentCSV() {
+      if (!currentStudentData) return;
+      const { profile, recordsBySession, sessionOrder } = currentStudentData;
+      const exportRows = [];
+
+      sessionOrder.forEach(sesi => {
+        recordsBySession[sesi].forEach(item => {
+          exportRows.push({
+            SESI_UJIAN: sesi,
+            NIS: profile.nis,
+            NAMA_SISWA: profile.nama,
+            KELAS: item.kelas,
+            MATA_PELAJARAN: item.mapel,
+            NILAI: item.nilai
+          });
+        });
+      });
+
+      const ws = XLSX.utils.json_to_sheet(exportRows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "RiwayatNilai");
+      XLSX.writeFile(wb, `Rekap_Nilai_${profile.nama.replace(/\s+/g, "_")}_${profile.nis}.xlsx`);
+    }
+
+    function resetStudentSearch() {
+      document.getElementById("inputNis").value = "";
+      document.getElementById("inputNama").value = "";
+      document.getElementById("studentResultSection").classList.add("hidden");
+      document.getElementById("studentErrorBox").classList.add("hidden");
+      document.getElementById("inputNis").focus();
+    }
+
+    function setSearchLoading(loading) {
+      const btn = document.getElementById("btnCariNilai");
+      const icon = document.getElementById("iconSearch");
+      const spinner = document.getElementById("spinnerSearch");
+      const text = document.getElementById("textCariNilai");
+
+      btn.disabled = loading;
+      if (loading) {
+        icon.classList.add("hidden");
+        spinner.classList.remove("hidden");
+        text.textContent = "Memuat Data Nilai...";
+      } else {
+        icon.classList.remove("hidden");
+        spinner.classList.add("hidden");
+        text.textContent = "Buka Hasil Ujian Saya";
+      }
     }
   </script>
 </body>
