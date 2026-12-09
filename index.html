@@ -402,8 +402,8 @@
                   id="btnAnalyzeTalent"
                   class="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white text-xs sm:text-sm font-bold shadow-md shadow-indigo-500/20 transition-all flex items-center justify-center gap-2 disabled:opacity-60"
                 >
-                  <span id="btnAnalyzeTalentIcon">🔮</span>
-                  <span id="btnAnalyzeTalentText">Analisis Potensi, Karakter & Karierku dengan AI</span>
+                  <span id="btnAnalyzeTalentIcon">🧭</span>
+                  <span id="btnAnalyzeTalentText">Tampilkan Analisis Potensi, Karakter & Karier</span>
                 </button>
               </form>
 
@@ -1163,10 +1163,10 @@
     }
 
     function getPredikat(nilai) {
-      if (nilai >= 90) return { huruf: "A (Sangat Baik)", badgeClass: "bg-emerald-100 text-emerald-700" };
-      if (nilai >= 80) return { huruf: "B (Baik)", badgeClass: "bg-blue-100 text-blue-700" };
-      if (nilai >= 70) return { huruf: "C (Cukup)", badgeClass: "bg-amber-100 text-amber-700" };
-      return { huruf: "D (Perlu Bimbingan)", badgeClass: "bg-rose-100 text-rose-700" };
+      if (nilai >= 94) return { huruf: "Sangat Baik (94-100)", badgeClass: "bg-emerald-100 text-emerald-700" };
+      if (nilai >= 87) return { huruf: "Baik (87-93)", badgeClass: "bg-blue-100 text-blue-700" };
+      if (nilai >= 80) return { huruf: "Cukup (80-86)", badgeClass: "bg-amber-100 text-amber-700" };
+      return { huruf: "Perlu Bimbingan (0-79)", badgeClass: "bg-rose-100 text-rose-700" };
     }
 
     function updateMotivationCard(avg) {
@@ -1178,41 +1178,34 @@
 
       badge.textContent = `Rata-Rata: ${avg.toFixed(1)}`;
 
-      if (avg < 50) {
+      if (avg < 80) {
         card.className = "rounded-2xl p-5 border border-rose-200 bg-rose-50/80 text-rose-900 flex flex-col sm:flex-row items-start sm:items-center gap-4";
         emoji.className = "w-12 h-12 rounded-2xl bg-rose-500 text-white flex items-center justify-center text-2xl shrink-0 shadow-sm";
         emoji.textContent = "🌱";
-        title.textContent = "Jangan Menyerah, Ini Baru Awal Kebangkitanmu!";
+        title.textContent = "Kategori: Perlu Bimbingan (0 – 79) • Ayo Bangkit & Kejar Target!";
         badge.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-200 text-rose-800";
-        text.textContent = "Nilai hari ini bukan penentu masa depanmu, melainkan cermin untuk memperbaiki cara belajar. Jangan malu bertanya kepada Bapak/Ibu Guru SMPN 8 Kota Magelang, atur ulang jadwal belajarmu, dan buktikan di ujian berikutnya kamu pasti bisa melompat lebih tinggi!";
-      } else if (avg < 70) {
+        text.textContent = "Nilai ini adalah pengingat awal agar kamu tidak lengah. Jangan malu bertanya kepada Bapak/Ibu Guru SMPN 8 Kota Magelang pada mata pelajaran yang belum tuntas KKTP, atur ulang jam belajarmu di rumah, dan buktikan di evaluasi berikutnya kamu bisa melampaui angka 80!";
+      } else if (avg <= 86) {
         card.className = "rounded-2xl p-5 border border-amber-200 bg-amber-50/80 text-amber-950 flex flex-col sm:flex-row items-start sm:items-center gap-4";
         emoji.className = "w-12 h-12 rounded-2xl bg-amber-500 text-white flex items-center justify-center text-2xl shrink-0 shadow-sm";
         emoji.textContent = "🔥";
-        title.textContent = "Sedikit Lagi Menuju Puncak, Ayo Tingkatkan Fokus!";
+        title.textContent = "Kategori: Cukup (80 – 86) • Sudah Melampaui Batas, Tingkatkan Fokus!";
         badge.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-200 text-amber-900";
-        text.textContent = "Kamu sudah punya modal usaha yang baik, namun potensimu sebenarnya jauh lebih besar dari angka ini! Evaluasi mata pelajaran yang masih di bawah KKM, kurangi waktu bermain gawai saat belajar, dan kejar target nilai lebih tinggi di semester depan.";
-      } else if (avg < 80) {
-        card.className = "rounded-2xl p-5 border border-sky-200 bg-sky-50/80 text-sky-950 flex flex-col sm:flex-row items-start sm:items-center gap-4";
-        emoji.className = "w-12 h-12 rounded-2xl bg-sky-500 text-white flex items-center justify-center text-2xl shrink-0 shadow-sm";
-        emoji.textContent = "🚀";
-        title.textContent = "Capaian yang Baik! Terus Melaju Lebih Konsisten!";
-        badge.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-sky-200 text-sky-900";
-        text.textContent = "Kerja kerasmu membuahkan hasil yang positif! Kamu berada di jalur yang tepat. Pertahankan kedisiplinanmu di kelas dan asah terus rasa ingin tahumu agar bisa menembus peringkat terbaik di SMPN 8 Kota Magelang.";
-      } else if (avg < 90) {
+        text.textContent = "Selamat, capaianmu sudah berada di atas batas minimum KKTP! Namun potensimu masih bisa digali lebih dalam. Perkuat ketelitian saat mengerjakan soal dan perbanyak latihan mandiri agar di ujian berikutnya kamu menembus kategori Baik (87–93).";
+      } else if (avg <= 93) {
         card.className = "rounded-2xl p-5 border border-blue-200 bg-blue-50/80 text-blue-950 flex flex-col sm:flex-row items-start sm:items-center gap-4";
         emoji.className = "w-12 h-12 rounded-2xl bg-blue-600 text-white flex items-center justify-center text-2xl shrink-0 shadow-sm";
         emoji.textContent = "⭐";
-        title.textContent = "Prestasi Membanggakan! Pertahankan Semangat Juara!";
+        title.textContent = "Kategori: Baik (87 – 93) • Prestasi Membanggakan, Pertahankan!";
         badge.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-200 text-blue-900";
-        text.textContent = "Luar biasa! Hasil ini menunjukkan kesungguhanmu dalam belajar dan menghormati ilmu. Teruslah rendah hati, bantu teman-teman yang kesulitan belajar, dan bersiaplah meraih prestasi yang lebih gemilang lagi!";
+        text.textContent = "Luar biasa! Hasil ini menunjukkan kedisiplinan dan kesungguhanmu dalam belajar. Pertahankan konsistensi ini, bantu teman sekelas yang masih membutuhkan bimbingan, dan selangkah lagi kamu akan meraih predikat Sangat Baik!";
       } else {
         card.className = "rounded-2xl p-5 border border-emerald-200 bg-emerald-50/90 text-emerald-950 flex flex-col sm:flex-row items-start sm:items-center gap-4";
         emoji.className = "w-12 h-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center text-2xl shrink-0 shadow-sm";
         emoji.textContent = "🏆";
-        title.textContent = "Sangat Istimewa! Inspirasi Bagi Siswa SMPN 8 Kota Magelang!";
+        title.textContent = "Kategori: Sangat Baik (94 – 100) • Teladan SMPN 8 Kota Magelang!";
         badge.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-200 text-emerald-900";
-        text.textContent = "Selamat atas capaian yang luar biasa gemilang! Dedikasi dan konsistensimu patut menjadi teladan. Jadikan prestasi ini sebagai pijakan untuk terus berinovasi, menjaga akhlak mulia, dan mengharumkan nama sekolah serta orang tua.";
+        text.textContent = "Istimewa! Pencapaianmu berada di level tertinggi KKTP. Jadikan prestasi gemilang ini sebagai motivasi untuk terus rendah hati, menjaga akhlak mulia, serta mengharumkan nama SMPN 8 Kota Magelang dan orang tua.";
       }
     }
 
@@ -1304,10 +1297,83 @@
 
     /**
      * =========================================================================
-     * 4. ANALISIS HOLISTIK: MINAT (RIASEC), KARAKTER & KARIER DENGAN GEMINI AI
+     * 4. PEMETAAN PAKAR HOLISTIK: MINAT (RIASEC), KARAKTER & KARIER (AKURAT)
+     * Berbasis teori Holland Codes (RIASEC), MBTI, dan Profil Pelajar Pancasila
      * =========================================================================
      */
-    async function handleAnalyzeTalentAI(e) {
+    const RIASEC_KNOWLEDGE_BASE = {
+      "Realistic": {
+        julukan: "Sang Praktisi Tangguh & Pemecah Masalah Nyata",
+        jurusan: "SMK Bidang Teknologi & Rekayasa (Teknik Mesin, Otomotif, Elektronika, Geomatika) atau SMA Peminatan Fisika & Olahraga.",
+        karier: [
+          "Insinyur Teknik & Robotika — Merancang mesin, alat presisi, dan sistem otomasi.",
+          "Arsitek / Teknik Sipil — Membangun infrastruktur dan tata ruang modern.",
+          "Atlet Profesional / Fisioterapis Olahraga — Mengoptimalkan performa fisik manusia."
+        ],
+        ekskul: "Ikuti ekstrakurikuler Pramuka, Olahraga Prestasi, Paskibra, atau praktik bengkel/elektronika sekolah."
+      },
+      "Investigative": {
+        julukan: "Sang Peneliti Kritis & Analis Masa Depan",
+        jurusan: "SMA Peminatan MIPA (Matematika, Biologi, Kimia, Fisika, Informatika) atau SMK Rekayasa Perangkat Lunak (RPL).",
+        karier: [
+          "Dokter / Peneliti Bioteknologi — Menemukan solusi medis dan kesehatan masyarakat.",
+          "Data Scientist & Software Engineer — Mengolah data dan membangun aplikasi cerdas.",
+          "Analis Lingkungan & Energi Terbarukan — Menjaga kelestarian alam berbasis sains."
+        ],
+        ekskul: "Bergabunglah dengan KIR (Karya Ilmiah Remaja), Klub Olimpiade Sains/Matematika, atau Klub Coding."
+      },
+      "Artistic": {
+        julukan: "Sang Kreator Imajinatif & Inovator Visual",
+        jurusan: "SMK Desain Komunikasi Visual (DKV), Animasi, Broadcasting, atau SMA Peminatan Bahasa, Sastra & Seni Budaya.",
+        karier: [
+          "UI/UX & Product Designer — Merancang tampilan aplikasi dan produk yang estetis.",
+          "Animator, Sutradara & Kreator Konten Edukatif — Menyampaikan pesan lewat karya visual.",
+          "Arsitek Interior & Desainer Grafis — Menciptakan karya seni bernilai ekonomi tinggi."
+        ],
+        ekskul: "Salurkan bakatmu di Ekskul Seni Rupa/Lukis, Paduan Suara/Musik, Teater, atau Tim Jurnalistik & Majalah Sekolah."
+      },
+      "Social": {
+        julukan: "Sang Penggerak Empati & Sahabat Inspiratif",
+        jurusan: "SMA Peminatan Sosiologi, Antropologi & Psikologi atau SMK Layanan Kesehatan & Perhotelan.",
+        karier: [
+          "Psikolog Pendidikan / Konselor — Membantu orang lain mengenali potensi dan kesehatan mentalnya.",
+          "Guru / Dosen / Edukator — Mencetak generasi masa depan yang berkarakter.",
+          "Tenaga Medis (Perawat / Apoteker / Dokter) — Melayani dan menyembuhkan sesama."
+        ],
+        ekskul: "Aktiflah di PMR (Palang Merah Remaja), Rohis/Kerohanian, atau menjadi tutor sebaya di kelas."
+      },
+      "Enterprising": {
+        julukan: "Sang Pemimpin Visioner & Wirausahawan Muda",
+        jurusan: "SMA Peminatan Ekonomi & Sosiologi atau SMK Bisnis Digital, Pemasaran, dan Manajemen Perkantoran.",
+        karier: [
+          "Entrepreneur / Founder Bisnis Digital — Membangun usaha mandiri yang membuka lapangan kerja.",
+          "Manajer Proyek & Pemasaran — Memimpin tim untuk mencapai target strategis.",
+          "Diplomat / Advokat / Public Relations — Negosiator ulung di tingkat nasional maupun global."
+        ],
+        ekskul: "Asah jiwa kepemimpinanmu di OSIS, MPK, Dewan Penggalang Pramuka, atau kegiatan bazar kewirausahaan P5."
+      },
+      "Conventional": {
+        julukan: "Sang Perencana Teliti & Ahli Tata Kelola",
+        jurusan: "SMK Akuntansi & Keuangan Lembaga, Manajemen Perkantoran, atau SMA Peminatan Matematika & Ekonomi.",
+        karier: [
+          "Akuntan Publik & Analis Keuangan — Mengelola kesehatan finansial perusahaan atau lembaga.",
+          "Administrator Sistem & Analis Data Bisnis — Menjaga keteraturan operasional berbasis data.",
+          "Auditor & Perencana Anggaran — Memastikan ketepatan dan transparansi tata kelola."
+        ],
+        ekskul: "Ambil peran sebagai Bendahara Kelas/OSIS, Pengelola Perpustakaan Sekolah, atau Koperasi Siswa."
+      }
+    };
+
+    const CHARACTER_GUIDANCE = {
+      "Beriman, Bertakwa & Berakhlak Mulia (Jujur & Sopan)": "Integritas dan kejujuranmu adalah fondasi kepemimpinan yang sangat dihargai di lingkungan sekolah maupun dunia kerja kelak.",
+      "Bergotong Royong (Peduli & Kompak)": "Kemampuanmu bekerja dalam tim dan berempati membuatmu mudah diterima dan menjadi penggerak positif di kelas.",
+      "Mandiri & Disiplin": "Kemandirian dalam mengatur jadwal dan tanggung jawab belajar adalah kunci utama kesuksesan di jenjang SMA/SMK nanti.",
+      "Bernalar Kritis": "Kebiasaanmu menganalisis informasi secara mendalam melatih kemampuan pemecahan masalah tingkat tinggi.",
+      "Kreatif": "Daya cipta dan keberanianmu mencoba sudut pandang baru sangat dibutuhkan untuk melahirkan karya inovatif.",
+      "Berkebinekaan Global": "Sikap terbuka dan toleran terhadap perbedaan menjadikanmu pribadi yang adaptif di era modern."
+    };
+
+    function handleAnalyzeTalentAI(e) {
       e.preventDefault();
       if (!currentStudentData) return;
 
@@ -1320,78 +1386,44 @@
       const selectedSession = document.getElementById("sessionSelector").value;
       const nilaiList = currentStudentData.recordsBySession[selectedSession] || [];
 
-      const btn = document.getElementById("btnAnalyzeTalent");
-      const btnText = document.getElementById("btnAnalyzeTalentText");
-      const errBox = document.getElementById("talentAiError");
-      const resBox = document.getElementById("talentAiResultBox");
+      const riasecKey = riasec.split(" ")[0];
+      const profileData = RIASEC_KNOWLEDGE_BASE[riasecKey] || RIASEC_KNOWLEDGE_BASE["Investigative"];
+      const charInsight = CHARACTER_GUIDANCE[charStrength] || "";
 
-      btn.disabled = true;
-      btnText.textContent = "AI Sedang Menganalisis Karakter, Minat & Nilaimu...";
-      errBox.classList.add("hidden");
+      // Korelasi lintas capaian nilai mata pelajaran siswa
+      let academicSummary = "";
+      if (nilaiList.length > 0) {
+        const sorted = [...nilaiList].sort((a, b) => Number(b.nilai) - Number(a.nilai));
+        const tertinggi = sorted[0];
+        const terendah = sorted[sorted.length - 1];
+        const belowKktp = sorted.filter(item => Number(item.nilai) < 80);
 
-      try {
-        let insight = null;
+        academicSummary = `Berdasarkan data hasil ujianmu, keunggulan pada mata pelajaran ${tertinggi.mapel} (${tertinggi.nilai}) selaras dengan minatmu pada "${minat}" serta tipe ${riasec} (${mbtiStyle}). `;
 
-        if (!API_URL || API_URL.trim() === "") {
-          await new Promise(r => setTimeout(r, 800));
-          insight = {
-            julukan: "Sang Inovator Berkarakter & Tangguh",
-            analisis_kekuatan: `Kombinasi kecenderungan ${riasec}, gaya belajarmu (${mbtiStyle}), serta minat pada "${minat}" selaras dengan nilai ujianmu! Kamu punya keseimbangan antara rasa ingin tahu dan ketekunan.`,
-            catatan_karakter: `Kekuatanmu dalam "${charStrength}" adalah modal emas Profil Pelajar Pancasila di SMPN 8 Kota Magelang. Untuk target "${charGrowth}", mulailah dengan membuat jadwal harian kecil selama 30 menit tanpa gawai setiap malam.`,
-            rekomendasi_jurusan: "SMA Peminatan Sains/Informatika atau SMK Jurusan Rekayasa Perangkat Lunak (RPL) & Teknik Elektronika.",
-            gambaran_karier: [
-              "UI/UX Designer & Product Creator — Merancang solusi digital yang ramah pengguna.",
-              "Data & AI Specialist — Memecahkan masalah nyata menggunakan logika dan data.",
-              "Technopreneur Muda — Membangun karya kreatif yang bermanfaat bagi masyarakat."
-            ],
-            tips_aksi_smp: "Ikuti ekstrakurikuler KIR (Karya Ilmiah Remaja), TIK/Komputer, atau aktif dalam proyek kokurikuler P5 di sekolah."
-          };
+        if (belowKktp.length > 0) {
+          const mapelPerluBimbingan = belowKktp.map(m => `${m.mapel} (${m.nilai})`).join(", ");
+          academicSummary += `Sebagai bahan evaluasi bersama orang tua dan guru BK, fokuskan pendampingan belajar pada ${mapelPerluBimbingan} agar seluruh kompetensi dasar (KKTP ≥ 80) tercapai optimal.`;
         } else {
-          const response = await fetch(API_URL, {
-            method: "POST",
-            redirect: "follow",
-            headers: { "Content-Type": "text/plain;charset=utf-8" },
-            body: JSON.stringify({
-              action: "analyzeTalentAI",
-              nama: currentStudentData.profile.nama,
-              kelas: currentStudentData.profile.kelas,
-              minat: minat,
-              riasec: riasec,
-              mbti: mbtiStyle,
-              charStrength: charStrength,
-              charGrowth: charGrowth,
-              nilai: nilaiList
-            })
-          });
-
-          const json = await response.json();
-          if (json.status !== "success") {
-            throw new Error(json.message || "Gagal menganalisis dengan AI.");
-          }
-          insight = json.insight;
+          academicSummary += `Seluruh mata pelajaranmu sudah melampaui batas KKTP (≥ 80), sehingga kamu memiliki modal akademik yang sangat kuat untuk terus berprestasi.`;
         }
-
-        document.getElementById("aiJulukan").textContent = insight.julukan || "Potensi Istimewa";
-        document.getElementById("aiMbtiBadge").textContent = `Profil: ${riasec.split(" ")[0]}`;
-        document.getElementById("aiAnalisisKekuatan").textContent = insight.analisis_kekuatan || "";
-        document.getElementById("aiCatatanKarakter").textContent = insight.catatan_karakter || "";
-        document.getElementById("aiRekomendasiJurusan").textContent = insight.rekomendasi_jurusan || "";
-        document.getElementById("aiTipsAksi").textContent = insight.tips_aksi_smp || "";
-
-        const karierListEl = document.getElementById("aiGambaranKarier");
-        const kariers = Array.isArray(insight.gambaran_karier) ? insight.gambaran_karier : [insight.gambaran_karier];
-        karierListEl.innerHTML = kariers.map(k => `<li>${k}</li>`).join("");
-
-        resBox.classList.remove("hidden");
-        resBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
-
-      } catch (err) {
-        errBox.textContent = "⚠️ " + err.message;
-        errBox.classList.remove("hidden");
-      } finally {
-        btn.disabled = false;
-        btnText.textContent = "Analisis Potensi, Karakter & Karierku dengan AI";
       }
+
+      const catatanKarakter = `Dimensi "${charStrength}" yang menonjol pada dirimu mencerminkan Profil Pelajar Pancasila SMPN 8 Kota Magelang. ${charInsight} Untuk target pengembangan diri "${charGrowth}", terapkan pembiasaan terukur setiap hari dan evaluasi perkembangannya setiap akhir pekan.`;
+
+      document.getElementById("aiJulukan").textContent = profileData.julukan;
+      document.getElementById("aiMbtiBadge").textContent = `Tipe Minat: ${riasecKey}`;
+      document.getElementById("aiAnalisisKekuatan").textContent = academicSummary;
+      document.getElementById("aiCatatanKarakter").textContent = catatanKarakter;
+      document.getElementById("aiRekomendasiJurusan").textContent = profileData.jurusan;
+      document.getElementById("aiTipsAksi").textContent = profileData.ekskul;
+
+      const karierListEl = document.getElementById("aiGambaranKarier");
+      karierListEl.innerHTML = profileData.karier.map(k => `<li>${k}</li>`).join("");
+
+      const resBox = document.getElementById("talentAiResultBox");
+      document.getElementById("talentAiError").classList.add("hidden");
+      resBox.classList.remove("hidden");
+      resBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
 
     function resetStudentSearch() {
