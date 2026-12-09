@@ -62,9 +62,13 @@
     <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-3">
       <!-- Logo & Nama Sekolah -->
       <div class="flex items-center gap-3 sm:gap-3.5">
-        <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-blue-600 via-indigo-600 to-cyan-500 text-white flex flex-col items-center justify-center shadow-md shadow-blue-500/20 shrink-0">
-          <span class="font-display font-bold text-base sm:text-lg leading-none tracking-tight">SMPN</span>
-          <span class="font-display font-bold text-sm sm:text-base leading-none text-amber-300">8 MGL</span>
+        <!-- Wadah Logo (Otomatis menampilkan gambar logo jika SCHOOL_LOGO_URL diisi) -->
+        <div id="schoolLogoContainer" class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-blue-600 via-indigo-600 to-cyan-500 text-white flex flex-col items-center justify-center shadow-md shadow-blue-500/20 shrink-0 overflow-hidden">
+          <img id="schoolLogoImg" src="" alt="Logo SMPN 8 Kota Magelang" class="hidden w-full h-full object-contain p-1 bg-white" />
+          <div id="schoolLogoFallback" class="flex flex-col items-center justify-center">
+            <span class="font-display font-bold text-base sm:text-lg leading-none tracking-tight">SMPN</span>
+            <span class="font-display font-bold text-sm sm:text-base leading-none text-amber-300">8 MGL</span>
+          </div>
         </div>
         <div>
           <div class="flex items-center gap-2">
@@ -432,54 +436,37 @@
             <span id="btnSubmitUploadText">Simpan & Publikasikan Nilai ke Siswa</span>
           </button>
         </form>
+
+        <!-- Panel Pembersih Data Uji Coba / Reset Sesi -->
+        <div class="mt-8 pt-6 border-t border-slate-100">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-rose-600 mb-1.5">Zona Pembersihan Data (Hapus Data Contoh)</h3>
+          <p class="text-xs text-slate-500 mb-3">
+            Gunakan tombol di bawah jika ingin menghapus data uji coba/contoh sebelum mengunggah nilai asli.
+          </p>
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <button type="button" onclick="confirmDeleteData('SESSION')" class="px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-bold transition-all">
+              🗑️ Hapus Data Sesi Terpilih di Atas
+            </button>
+            <button type="button" onclick="confirmDeleteData('ALL')" class="px-4 py-2.5 rounded-xl bg-white hover:bg-rose-50 border border-slate-200 text-slate-600 hover:text-rose-700 text-xs font-bold transition-all">
+              ⚠️ Kosongkan Semua Database
+            </button>
+          </div>
+        </div>
       </div>
     </section>
 
   </main>
 
-  <!-- ===================================================================== -->
-  <!-- MODAL LOGIN KHUSUS GURU / ADMIN                                       -->
-  <!-- ===================================================================== -->
-  <div id="adminLoginModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-slate-100 animate-[fadeIn_0.2s_ease-out]">
-      <div class="flex items-center justify-between mb-4">
-        <div class="w-11 h-11 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-          </svg>
-        </div>
-        <button onclick="closeAdminLoginModal()" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100">
-          ✕
-        </button>
+  <!-- Modal Konfirmasi Hapus Data (Pengganti confirm bawaan browser) -->
+  <div id="deleteConfirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100">
+      <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-xl mb-4">⚠️</div>
+      <h3 class="text-lg font-extrabold text-slate-900">Konfirmasi Hapus Data</h3>
+      <p id="deleteConfirmText" class="text-xs sm:text-sm text-slate-600 mt-1.5 mb-5"></p>
+      <div class="flex items-center justify-end gap-2.5">
+        <button type="button" onclick="closeDeleteModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Batal</button>
+        <button type="button" id="btnExecuteDelete" onclick="executeDeleteData()" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">Ya, Hapus Data</button>
       </div>
-
-      <h3 class="text-xl font-extrabold text-slate-900">Verifikasi Guru / Admin</h3>
-      <p class="text-xs sm:text-sm text-slate-500 mt-1 mb-5">
-        Halaman unggah nilai hanya dapat diakses oleh Bapak/Ibu Guru SMPN 8 Kota Magelang.
-      </p>
-
-      <form onsubmit="handleAdminLogin(event)" class="space-y-4">
-        <div>
-          <label for="modalAdminPass" class="block text-xs font-bold uppercase text-slate-700 mb-1.5">Password Guru</label>
-          <input 
-            type="password" 
-            id="modalAdminPass" 
-            placeholder="Masukkan password guru..." 
-            required
-            class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-600"
-          />
-        </div>
-
-        <div id="modalLoginError" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold"></div>
-
-        <button 
-          type="submit" 
-          id="btnModalLogin"
-          class="w-full py-3 rounded-xl bg-slate-900 hover:bg-blue-700 text-white font-bold text-sm transition-all"
-        >
-          Masuk ke Panel Guru
-        </button>
-      </form>
     </div>
   </div>
 
@@ -495,21 +482,21 @@
   <script>
     /**
      * =========================================================================
-     * KONFIGURASI URL GOOGLE APPS SCRIPT
-     * Tempelkan URL Web App dari Google Apps Script Anda di dalam tanda kutip:
+     * KONFIGURASI URL GOOGLE APPS SCRIPT & LOGO SEKOLAH
+     * 1. API_URL: Tempelkan URL Web App (/exec) dari Google Apps Script Anda.
+     * 2. SCHOOL_LOGO_URL: Isi dengan nama file logo di GitHub (misal: "logo.png")
+     *    atau link gambar logo SMPN 8 Kota Magelang.
      * =========================================================================
      */
-    const API_URL = "https://script.google.com/macros/s/AKfycbw646Ibb-U1lhrdAhcBxqRbLxtunLCEZniEEo-yF3NWn_oBRIyPTtEjztrp0tqZspBx/exec"; 
+    const API_URL = "https://script.google.com/macros/s/AKfycbzQnJA4UyHKx4H_-Fqh0DdbX1IYJ9ZQhX09DBBuS3nsVXGCL09sla0qjD29tXsc83dh/exec"; 
+    const SCHOOL_LOGO_URL = ""; // Contoh: "logo.png" atau "https://link-gambar-logo.png"
 
     // State Aplikasi
     let authenticatedAdminPass = "";
     let validUploadRows = [];
     let currentStudentData = null; // { profile, recordsBySession, sessionOrder }
     let chartInstance = null;
-
-    // Data Simulasi Lengkap (Multi-Semester & Multi-Mapel) jika API_URL belum diisi
-    const MOCK_RECORDS = [
-      // Semester 1 (PTS)
+    let pendingDeleteTarget = "";
       { sesi: "PTS Ganjil 2025/2026", nis: "10001", nama: "AHMAD MUZAKI", kelas: "VII A", mapel: "PAI", nilai: 70 },
       { sesi: "PTS Ganjil 2025/2026", nis: "10001", nama: "AHMAD MUZAKI", kelas: "VII A", mapel: "Matematika", nilai: 65 },
       { sesi: "PTS Ganjil 2025/2026", nis: "10001", nama: "AHMAD MUZAKI", kelas: "VII A", mapel: "Bahasa Indonesia", nilai: 74 },
@@ -532,6 +519,16 @@
     window.addEventListener("DOMContentLoaded", () => {
       if (!API_URL || API_URL.trim() === "") {
         document.getElementById("demoBanner").classList.remove("hidden");
+      }
+      // Terapkan logo sekolah jika SCHOOL_LOGO_URL sudah diisi
+      if (SCHOOL_LOGO_URL && SCHOOL_LOGO_URL.trim() !== "") {
+        const imgEl = document.getElementById("schoolLogoImg");
+        const fallbackEl = document.getElementById("schoolLogoFallback");
+        imgEl.src = SCHOOL_LOGO_URL.trim();
+        imgEl.onload = () => {
+          imgEl.classList.remove("hidden");
+          fallbackEl.classList.add("hidden");
+        };
       }
     });
 
@@ -798,78 +795,55 @@
       box.textContent = msg;
     }
 
-    /**
-     * =========================================================================
-     * 3. PENCARIAN SISWA, KATA MOTIVASI, & GRAFIK PERKEMBANGAN ANTAR SEMESTER
-     * =========================================================================
-     */
-    async function handleStudentSearch(e) {
-      e.preventDefault();
-      const nis = document.getElementById("inputNis").value.trim();
-      const nama = document.getElementById("inputNama").value.trim();
-      if (!nis || !nama) return;
+    function confirmDeleteData(mode) {
+      const selectVal = document.getElementById("uploadSesiSelect").value;
+      const sesi = selectVal === "CUSTOM"
+        ? document.getElementById("customSesiInput").value.trim()
+        : selectVal;
 
-      setSearchLoading(true);
-      document.getElementById("studentErrorBox").classList.add("hidden");
-      document.getElementById("studentResultSection").classList.add("hidden");
+      if (mode === "SESSION" && !sesi) {
+        showUploadAlert("error", "Pilih atau ketik nama sesi yang ingin dihapus terlebih dahulu.");
+        return;
+      }
 
+      pendingDeleteTarget = mode === "ALL" ? "ALL" : sesi;
+      document.getElementById("deleteConfirmText").textContent = mode === "ALL"
+        ? "Semua data nilai di seluruh semester akan dihapus permanen. Lanjutkan?"
+        : `Seluruh data nilai pada sesi "${sesi}" akan dihapus permanen. Lanjutkan?`;
+      document.getElementById("deleteConfirmModal").classList.remove("hidden");
+    }
+
+    function closeDeleteModal() {
+      document.getElementById("deleteConfirmModal").classList.add("hidden");
+    }
+
+    async function executeDeleteData() {
+      closeDeleteModal();
+      if (!API_URL || API_URL.trim() === "") {
+        showUploadAlert("error", "API_URL belum diisi.");
+        return;
+      }
+
+      showUploadAlert("success", "Sedang membersihkan data di database...");
       try {
-        let profile = null;
-        let records = [];
-
-        if (!API_URL || API_URL.trim() === "") {
-          await new Promise(r => setTimeout(r, 500));
-          const found = MOCK_RECORDS.filter(r =>
-            r.nis === nis && r.nama.toLowerCase().includes(nama.toLowerCase())
-          );
-          if (found.length === 0) {
-            throw new Error(`Siswa dengan NIS "${nis}" dan Nama "${nama}" tidak ditemukan di data demo.`);
-          }
-          profile = { nis: found[0].nis, nama: found[0].nama, kelas: found[0].kelas };
-          records = found;
-        } else {
-          const url = `${API_URL}?nis=${encodeURIComponent(nis)}&nama=${encodeURIComponent(nama)}`;
-          const response = await fetch(url, {
-            method: "GET",
-            redirect: "follow"
-          });
-          if (!response.ok) throw new Error("Server Google tidak merespons.");
-          const json = await response.json();
-
-          if (json.status !== "success") {
-            throw new Error(json.message || "Data nilai belum tersedia.");
-          }
-          profile = json.profile;
-          records = json.records;
-        }
-
-        // Kelompokkan nilai berdasarkan Sesi / Semester
-        const recordsBySession = {};
-        const sessionOrder = [];
-
-        records.forEach(item => {
-          if (!recordsBySession[item.sesi]) {
-            recordsBySession[item.sesi] = [];
-            sessionOrder.push(item.sesi);
-          }
-          // Hindari duplikasi mapel dalam sesi yang sama
-          const existingIdx = recordsBySession[item.sesi].findIndex(m => m.mapel.toLowerCase() === item.mapel.toLowerCase());
-          if (existingIdx !== -1) {
-            recordsBySession[item.sesi][existingIdx] = item;
-          } else {
-            recordsBySession[item.sesi].push(item);
-          }
+        const response = await fetch(API_URL, {
+          method: "POST",
+          redirect: "follow",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "deleteData",
+            password: authenticatedAdminPass,
+            sesi: pendingDeleteTarget
+          })
         });
-
-        currentStudentData = { profile, recordsBySession, sessionOrder };
-        renderStudentReport();
-
+        const result = await response.json();
+        if (result.status === "success") {
+          showUploadAlert("success", "✅ " + result.message);
+        } else {
+          showUploadAlert("error", "❌ " + result.message);
+        }
       } catch (err) {
-        const errBox = document.getElementById("studentErrorBox");
-        document.getElementById("studentErrorMsg").textContent = err.message;
-        errBox.classList.remove("hidden");
-      } finally {
-        setSearchLoading(false);
+        showUploadAlert("error", "❌ Gagal menghapus data: " + err.message);
       }
     }
 
